@@ -1,0 +1,92 @@
+# ── Configuración del ETL Niñómetro → datasae ───────────────────────────────
+# Los valores marcados con !ENV se leen de variables de entorno
+# (archivo .env en local; Secrets Manager / Parameter Store en AWS).
+
+profile: !ENV ${PROFILE}          # local → log a status.log | production → log a stdout (CloudWatch)
+raw_dir: !ENV ${RAW_DIR}          # opcional: carpeta donde guardar las respuestas descargadas (auditoría)
+
+# Aviso por correo al terminar (misma convención que los demás repos de SAE-DataHub-Automations).
+# Asunto: "Datahub <subject>". No se envía con PROFILE=local.
+email:
+  subject: "ninometro-etl"
+  sender: !ENV ${SENDER_EMAIL}
+  receiver: !ENV ${RECEIVER_EMAIL}  # uno o varios, separados por coma
+  app_password: !ENV ${APP_PASSWORD}
+
+descarga:
+  ogimet_dias: 20                 # ventana solapada de partes SYNOP (recupera días que fallaron)
+  # el monitor de SENAMHI siempre publica 15 días: se bajan todos
+
+# Histórico fijo (SENAMHI histórico, NOAA GHCN-Daily, Ogimet 2001-2025...): se carga una vez con
+# scripts/cargar_historico.py y el ETL lo lee en cada corrida. La temporada en curso vive en clima_lluvia_diario.
+tabla_historico: clima_lluvia_historico_diario
+
+# Estaciones SENAMHI de las que sale la normal (catálogo map_hist_data.php, revisado 2026-11-03).
+# Solo se usan si no están ya en clima_lluvia_estaciones.
+estaciones_normal:
+  "000132": {nombre: PUERTO PIZARRO, departamento: TUMBES, lat: -3.50556, lon: -80.46528}
+  "152101": {nombre: PANANGA, departamento: PIURA, lat: -4.55917, lon: -80.89806}
+  "000207": {nombre: MIRAFLORES, departamento: PIURA, lat: -5.16667, lon: -80.6}
+  "000301": {nombre: LAMBAYEQUE, departamento: LAMBAYEQUE, lat: -6.73153, lon: -79.90244}
+  "000435": {nombre: BUENA VISTA, departamento: ANCASH, lat: -9.43375, lon: -78.20821}
+  "000618": {nombre: HUARANGAL, departamento: LIMA, lat: -11.78333, lon: -77.1}
+  "000650": {nombre: HACIENDA BERNALES, departamento: ICA, lat: -13.74119, lon: -75.96636}
+
+# Temporadas históricas que se exportan día a día, además de la temporada en curso (sep-jul)
+temporadas_historicas: [[1982, 1983], [1997, 1998]]
+
+# Las tablas con fecha solo se revisan desde el 1-sep de la temporada en curso
+tablas:
+  clima_lluvia_estaciones: [fuente, estacion_id]
+  clima_lluvia_ninometro_estaciones: [estacion_ninometro]
+  clima_lluvia_ninometro_mes: [estacion_ninometro, periodo]
+  clima_lluvia_normal_diario: [estacion_ninometro, periodo]
+  clima_lluvia_diario: [estacion_ninometro, periodo, fuente, estacion_id]
+
+# ── Aeropuertos ──────────────────────────────────────────────────────────────
+max_normal_km: 25                 # más lejos, la estación SENAMHI no representa el clima del aeropuerto
+aeropuertos:                      # coordenadas según el catálogo GHCN-Daily (ghcnd-stations.txt)
+  "84370": {departamento: TUMBES, lat: -3.5530, lon: -80.3810}
+  "84390": {departamento: PIURA, lat: -4.5770, lon: -81.2540}
+  "84401": {departamento: PIURA, lat: -5.2060, lon: -80.6160}
+  "84452": {departamento: LAMBAYEQUE, lat: -6.7870, lon: -79.8280}
+  "84501": {departamento: LA LIBERTAD, lat: -8.0810, lon: -79.1090}
+  "84531": {departamento: ANCASH, lat: -9.1500, lon: -78.5240}
+  "84628": {departamento: CALLAO, lat: -12.0220, lon: -77.1140}
+  "84691": {departamento: ICA, lat: -13.7450, lon: -76.2200}
+  "84203": {departamento: GUAYAS (ECUADOR)}
+
+# ── Series del Niñómetro (mismas que el tablero ninometro-beta.vercel.app) ──
+# hist_* = serie histórica | cur_* = serie de la temporada en curso | normal_id = estación SENAMHI para la normal
+series:
+  - {name: Tumbes, network: aeropuerto, hist_source: noaa_ghcnd, hist_id: "84370", hist_label: NOAA GHCN-Daily,
+     cur_source: ogimet_synop, cur_id: "84370", cur_label: Partes SYNOP vía Ogimet, normal_id: "000132"}
+  - {name: Talara, network: aeropuerto, hist_source: noaa_ghcnd, hist_id: "84390", hist_label: NOAA GHCN-Daily,
+     cur_source: ogimet_synop, cur_id: "84390", cur_label: Partes SYNOP vía Ogimet, normal_id: "152101"}
+  - {name: Piura, network: aeropuerto, hist_source: noaa_ghcnd, hist_id: "84401", hist_label: NOAA GHCN-Daily,
+     cur_source: ogimet_synop, cur_id: "84401", cur_label: Partes SYNOP vía Ogimet, normal_id: "000207"}
+  - {name: Chiclayo (Lambayeque), network: aeropuerto, hist_source: noaa_ghcnd, hist_id: "84452", hist_label: NOAA GHCN-Daily,
+     cur_source: ogimet_synop, cur_id: "84452", cur_label: Partes SYNOP vía Ogimet, normal_id: "000301"}
+  - {name: Trujillo (La Libertad), network: aeropuerto, hist_source: noaa_ghcnd, hist_id: "84501", hist_label: NOAA GHCN-Daily,
+     cur_source: ogimet_synop, cur_id: "84501", cur_label: Partes SYNOP vía Ogimet,
+     note: "Sin normal: la estación SENAMHI con histórico más cercana es Sinsicap (153206), a 47 km y en la sierra."}
+  # Serie completa en Buena Vista (Casma), decisión de la usuaria 2026-11-03: el aeropuerto 84531 no reporta desde nov-2025.
+  # network "aeropuerto" = va en la grilla principal del tablero aunque las fuentes sean SENAMHI.
+  - {name: "Chimbote · Buena Vista (Casma)", network: aeropuerto, hist_source: senamhi_historico, hist_id: "000435",
+     hist_label: SENAMHI histórico (000435), cur_source: senamhi_monitor, cur_id: "#109014",
+     cur_label: "SENAMHI monitor (#109014), preliminar",
+     note: "Estación en el valle de Casma, a ~46 km de Chimbote: el aeropuerto de Chimbote no reporta desde noviembre del 2025. Normal: cálculo propio, no es la normal oficial de SENAMHI. Monitor solo desde el 13 de octubre del 2026."}
+  - {name: Lima-Callao, network: aeropuerto, hist_source: noaa_ghcnd, hist_id: "84628", hist_label: NOAA GHCN-Daily,
+     cur_source: ogimet_synop, cur_id: "84628", cur_label: Partes SYNOP vía Ogimet, normal_id: "000618"}
+  - {name: Pisco (Ica), network: aeropuerto, hist_source: noaa_ghcnd, hist_id: "84691", hist_label: NOAA GHCN-Daily,
+     cur_source: ogimet_synop, cur_id: "84691", cur_label: Partes SYNOP vía Ogimet, normal_id: "000650"}
+  - {name: "Tumbes · Puerto Pizarro", network: senamhi, hist_source: senamhi_historico, hist_id: "000132",
+     hist_label: SENAMHI histórico (000132), cur_source: senamhi_monitor, cur_id: "#103038",
+     cur_label: "SENAMHI monitor (#103038), preliminar",
+     note: "Normal: cálculo propio, no es la normal oficial de SENAMHI. Monitor solo desde el 13 de octubre del 2026."}
+  - {name: "Piura · Miraflores", network: senamhi, hist_source: senamhi_historico, hist_id: "000207",
+     hist_label: SENAMHI histórico (000207), cur_source: senamhi_monitor, cur_id: "#105100",
+     cur_label: "SENAMHI monitor (#105100), preliminar",
+     note: "Normal: cálculo propio, no es la normal oficial de SENAMHI. Monitor solo desde el 13 de octubre del 2026."}
+  - {name: Guayaquil, country: Ecuador, network: aeropuerto, cur_source: ogimet_synop, cur_id: "84203",
+     cur_label: Partes SYNOP vía Ogimet, note: "Sin histórico: no está en GHCN-Daily. Pendiente INAMHI."}

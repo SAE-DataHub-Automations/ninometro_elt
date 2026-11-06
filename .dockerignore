@@ -1,0 +1,7 @@
+# solo entra a la imagen lo que copia el Dockerfile
+*
+!requirements.txt
+!main.py
+!config.yml
+!ninometro/
+**/__pycache__
