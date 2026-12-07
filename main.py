@@ -67,6 +67,9 @@ def corrida(modo: str) -> int:
             log.info("CSV escritos en %s (el SQL no se tocó)", out)
         else:
             carga.cargar(engine, tablas, hoy, ensayo=(modo == "ensayo"))
+            if modo == "diaria":  # el SQL ya tiene lo nuevo: Vercel vuelve a armar el tablero desde ahí
+                from ninometro.publicar import desplegar
+                desplegar()
     except Exception as e:
         log.exception("=== FIN ERROR | no se guardó nada en el SQL ===")
         if avisar:

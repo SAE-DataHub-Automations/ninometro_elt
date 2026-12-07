@@ -1,10 +1,20 @@
-# ninometro-etl
+# Niñómetro: ETL a datasae + tablero
 
-ETL diario que descarga la lluvia de las estaciones del **Niñómetro** (SENAMHI y aeropuertos vía Ogimet), la procesa con las mismas reglas del tablero ninometro-beta.vercel.app y actualiza 5 tablas en **datasae** (PostgreSQL en AWS RDS).
+Proyecto completo del **Niñómetro** (lluvia en estaciones de la costa frente a su normal y a los Niños de 1982-83 y 1997-98):
 
-Responsable de los datos: Milagros Santa María. El tablero visual sigue en `../rain-monitor` y este módulo no lo toca.
+1. **ETL** (`main.py`): descarga la lluvia de SENAMHI y de los aeropuertos (Ogimet), aplica las reglas del Niñómetro y actualiza 5 tablas en **datasae** (PostgreSQL en AWS RDS). Corre en una laptop en Perú.
+2. **Tablero** (`dashboard/`): página estática que se arma leyendo el SQL y se publica en **Vercel** (https://monitor-sae-fen.vercel.app). Vercel no consulta la base en cada visita: arma la página en cada despliegue, y el ETL pide un despliegue al terminar.
 
-## Flujo
+Responsable de los datos: Milagros Santa María.
+
+```
+Laptop (L-V 09:50)                    datasae (SQL)                Vercel
+SENAMHI + Ogimet ─► ETL ─► upsert ─► clima_lluvia_* ─► build_dashboard ─► output/index.html ─► monitor-sae-fen
+                       └──────────── deploy hook ────────────────────┘
+GitHub (push de un post en reportes_diarios/) ─────────► Vercel también vuelve a desplegar
+```
+
+## Flujo del ETL
 
 ```
 Monitor SENAMHI (15 días) ─┐
@@ -48,9 +58,16 @@ ninometro-etl/
     ├── http.py              # descargas con reintentos
     ├── fuentes/             # senamhi_monitor.py, ogimet_synop.py
     ├── estado.py            # arma la base en memoria: histórico + temporada (datasae) + descarga
-    ├── calculo.py           # reglas del Niñómetro (copia fiel de rain-monitor)
+    ├── calculo.py           # reglas del Niñómetro (compartidas por ETL y tablero)
     ├── export.py            # arma las 5 tablas
-    └── carga.py             # upsert por llave en datasae
+    ├── carga.py             # upsert por llave en datasae
+    ├── publicar.py          # deploy hook de Vercel al terminar la corrida diaria
+    └── reportes.py          # posts de monitoreo de medios (reportes_diarios/)
+dashboard/
+├── build_dashboard.py       # arma output/index.html leyendo el SQL (lo corre Vercel)
+└── templates/ninometro.html # plantilla del tablero
+reportes_diarios/            # monitoreo de medios (oculto hoy: MOSTRAR_MONITOREO = False)
+vercel.json                  # cómo arma Vercel el sitio (instala requirements y corre build_dashboard)
 ```
 
 ## Configuración local
@@ -104,13 +121,29 @@ docker run --rm -e DATABASE_URL="postgresql://..." ninometro-etl:latest python m
 
 La imagen trae `PROFILE=production` (logs a stdout) y la hora de Lima.
 
-## Ejecución programada (actual: local, en Windows)
+## Tablero (Vercel)
+
+`python -m dashboard.build_dashboard` arma `output/index.html` con los datos incrustados: lee de datasae el histórico (`clima_lluvia_historico_diario`) y la temporada en curso (`clima_lluvia_diario`), con las mismas series (`config.yml`) y reglas (`ninometro/calculo.py`) que el ETL. Tarda unos 7 s. Verificado el 2026-12-07: idéntico, serie por serie, al tablero publicado ese día desde `rain_monitor.duckdb`.
+
+- **Monitoreo de medios:** los posts van en `reportes_diarios/publicados/AAAA-MM-DD_<lluvias|sequias>.md` (y los titulares de sequías en `titulares_sequias.json`). La pestaña está oculta (`MOSTRAR_MONITOREO = False` en `dashboard/build_dashboard.py`); para reactivarla, cambiar a `True` y hacer push.
+- **Regla de cobertura:** un mes se compara con la normal desde 80 % de días con dato (`MIN_COMPLETE`, decisión del 2026-12-03; antes 90 %). Aplica igual al tablero y al SQL.
+
+### Configuración en Vercel (una sola vez)
+
+1. *Add New → Project → Import* el repo de GitHub (o, en el proyecto existente `monitor-sae-fen`: *Settings → Git → Connect*). Vercel toma `vercel.json`: sin framework, instala `requirements.txt` y corre `python3 -m dashboard.build_dashboard`; publica la carpeta `output/`.
+2. *Settings → Environment Variables*: `DATABASE_URL` = conexión a datasae, de preferencia con un usuario **de solo lectura** sobre `clima_lluvia_*`.
+3. *Settings → Git → Deploy Hooks*: crear uno (rama `main`) y copiar su URL en el `.env` de la laptop como `VERCEL_DEPLOY_HOOK`. Es un secreto: quien la tenga puede disparar despliegues.
+
+Con eso: cada corrida diaria del ETL termina pidiendo un despliegue (`ninometro.publicar`), y cada push al repo (p. ej. un post nuevo) también despliega. Si la laptop no corre un día, el tablero queda con el último dato hasta la próxima corrida.
+
+## Ejecución programada del ETL (actual: local, en Windows)
 
 **Hoy el ETL corre en una laptop en Perú, no en AWS**, porque SENAMHI rechaza toda conexión desde IPs de AWS (verificado el 2026-11-05/06 desde Ohio, São Paulo, la Local Zone de Lima con IP peruana, con rotador de IPs vía API Gateway y con Selenium; `www.gob.pe` y Ogimet sí responden). La tarea `scraping-senamhi-volumen-reservorios` tiene el mismo problema desde julio de 2026.
 
 - **Tarea de Windows** `\SAE\ninometro-etl` (Programador de tareas): lunes a viernes a las 09:50, `.venv\Scripts\pythonw.exe main.py` (sin ventana) en esta carpeta. Si la laptop estaba apagada o suspendida, corre apenas se enciende; si falla, reintenta 2 veces cada 10 minutos.
 - **Log:** un solo archivo acumulado, `ninometro-etl.log` en esta carpeta (o la ruta de la variable `LOG_FILE`). Cada corrida empieza con `=== INICIO` y termina con `=== FIN OK`, `FIN con avisos` o `FIN ERROR`.
 - **Sin correo:** con `PROFILE=local` no se envían avisos.
+- **Despliegue del tablero:** al terminar la corrida diaria se llama al deploy hook de Vercel si `VERCEL_DEPLOY_HOOK` está en el `.env` (también si una fuente falló, porque el SQL igual se actualizó con lo disponible; no si la corrida terminó en error).
 - **Fines de semana y días sin correr:** no se pierde nada mientras no pasen más de 15 días seguidos (SENAMHI publica 15 días y Ogimet se pide con 20).
 - **Ver o cambiar la tarea:** `Get-ScheduledTask -TaskPath \SAE\ -TaskName ninometro-etl` / `Start-ScheduledTask ...` (o desde el Programador de tareas).
 
@@ -132,5 +165,5 @@ EventBridge Scheduler (cron) → ECS Fargate Task → imagen en ECR → main.py 
 ## Mantenimiento
 
 - **Cambiar o agregar una serie:** editar `series` en `config.yml` (y `estaciones_normal` si la normal sale de una estación nueva), volver a correr `scripts/cargar_historico.py` si la estación histórica o la de la normal es nueva, y reconstruir la imagen.
-- **Reglas de cálculo:** `ninometro/calculo.py` tiene las mismas reglas que `rain-monitor/src/transforms/ninometro.py`, pero optimizadas: `window()` usa un índice por mes en vez de filtrar la serie completa, y cada serie se lee una sola vez por cálculo (caché que `export.build` vacía con `reiniciar()`). El resultado es idéntico (verificado el 2026-11-04 contra datasae y contra la función original) y el cálculo pasó de 4-7 minutos a ~2 segundos. Si cambian las reglas en el tablero, hay que trasladarlas aquí a mano, sin copiar el archivo encima.
-- **Cambio de temporada (1-sep-2027):** `calculo.block` tiene fijada la temporada 2026-27, igual que el tablero. Hay que actualizar ese año en ambos lados antes del 1-sep.
+- **Reglas de cálculo:** `ninometro/calculo.py` es la única copia de las reglas (la usan el ETL y el tablero). Viene de `rain-monitor/src/transforms/ninometro.py`, optimizada: `window()` usa un índice por mes en vez de filtrar la serie completa, y cada serie se lee una sola vez por cálculo (caché que `export.build` vacía con `reiniciar()`). El resultado es idéntico (verificado el 2026-11-04 contra datasae y contra la función original) y el cálculo pasó de 4-7 minutos a ~2 segundos. 
+- **Cambio de temporada (1-sep-2027):** `calculo.block` tiene fijada la temporada 2026-27 (la usan el ETL y el tablero). Hay que actualizar ese año antes del 1-sep.

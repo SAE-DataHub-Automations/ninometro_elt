@@ -26,3 +26,7 @@ Thumbs.db
 
 # Claude Code
 .claude/
+
+# Tablero: lo genera dashboard.build_dashboard (en Vercel, en cada despliegue)
+output/
+.vercel/

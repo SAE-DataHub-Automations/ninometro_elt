@@ -19,7 +19,7 @@ from datetime import date
 import numpy as np
 import pandas as pd
 
-MIN_COMPLETE = 90.0
+MIN_COMPLETE = 80.0  # bajado de 90 a 80 el 2026-12-03 (decisión de la usuaria; Talara oct-nov 2026)
 NORMAL_PERIOD = (1991, 2020)
 MIN_NORMAL_YEARS = 20
 MIN_NORMAL_YEARS_FEN = 18  # sin años FEN algunos meses no llegan a 20; se acepta 18 y se marca (decisión 2026-10-29)
@@ -232,7 +232,7 @@ def block(con, cfg: dict, today: date) -> dict:
             note = (note + f" {MONTH_LBL[i]} sin múltiplo: {falta} del 2026 "
                     f"({c['complete']:.0f}% de cobertura; se exige {MIN_COMPLETE:.0f}%). La normal sí existe.").strip()
     # serie diaria de la temporada: [fecha, mm (None = sin parte), acumulado del mes, normal acumulada del mes]
-    # 1997-98 día a día (mismo día y mes, año 1997 sep-dic / 1998 ene-jul), acumulado del mes; None si el mes no llega al 90%
+    # 1997-98 día a día (mismo día y mes, año 1997 sep-dic / 1998 ene-jul), acumulado del mes; None si el mes no llega al 80%
     h97, ok97 = {}, {}
     if hist is not None:
         h97 = {r: (None if v != v else float(v)) for r, v in zip(hist["date"], hist["precipitation_mm"])}

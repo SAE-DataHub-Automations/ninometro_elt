@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAE | Monitor FEN</title>
+<style>
+:root{
+  --bg:#fcfcfb; --card:#ffffff; --ink:#0b0b0b; --ink2:#52514e; --muted:#8a8984; --line:#e6e5e0;
+  --s0:#f1f6fd; --s1:#cde2fb; --s2:#9ec5f4; --s3:#6da7ec; --s4:#3987e5; --s5:#256abf; --s6:#184f95; --s7:#0d366b;
+  --accent:#1c5cab; --warn:#8a5a00; --warnbg:#fff4dc;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#1a1a19; --card:#222220; --ink:#f0efec; --ink2:#c3c2b7; --muted:#8f8e86; --line:#383835;
+  --s0:#24282e; --s1:#1d3350; --s2:#184f95; --s3:#1c5cab; --s4:#2a78d6; --s5:#3987e5; --s6:#6da7ec; --s7:#9ec5f4;
+  --accent:#6da7ec; --warn:#f0c060; --warnbg:#3a3020; } }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:20px 24px 8px;max-width:1280px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--ink2);margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 24px;max-width:1280px;margin:0 auto}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--card);color:var(--ink2);padding:6px 12px;font:inherit;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.cut{max-width:1280px;margin:0 auto;padding:4px 24px 0;font-size:15px}
+.cut b{color:var(--accent)}
+.legend{display:flex;align-items:center;gap:6px;color:var(--ink2);font-size:12px;margin-left:auto}
+.legend{flex-wrap:wrap;justify-content:flex-end}
+.howto{flex-basis:100%;position:relative;font-size:13px;color:var(--ink2)}
+.howto summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.howto summary::-webkit-details-marker{display:none}
+.howto .q{display:inline-grid;place-items:center;width:18px;height:18px;border:1.5px solid var(--ink2);border-radius:50%;font-size:11px;font-weight:700}
+.howto .hpop{position:absolute;left:0;top:26px;z-index:20;width:min(520px,calc(100vw - 48px));padding:10px 16px;border:1px solid var(--line,#ddd);border-radius:8px;background:var(--card,#fff);box-shadow:0 6px 18px rgba(0,0,0,.12);color:var(--ink);line-height:1.5}
+.howto .hpop p{margin:0 0 6px}.howto .hpop ul{margin:2px 0 6px;padding-left:18px}.howto .hfoot{color:var(--ink2);font-size:12px;margin:0}
+.dashnote{flex-basis:100%;text-align:right;display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.dashnote::before{content:"";width:22px;height:12px;border:1.5px dashed var(--ink2);border-radius:2px}
+summary.bh{cursor:pointer;list-style:none}
+summary.bh::-webkit-details-marker{display:none}
+.chev{display:inline-block;margin-right:6px;transition:transform .15s;color:var(--ink2)}
+details:not([open]) .chev{transform:rotate(-90deg)}
+details:not([open]) summary.bh{border-bottom:0}
+.ndet{margin:0;padding:8px 14px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
+.legend i{display:inline-block;width:22px;height:12px;border-radius:2px}
+main{max-width:1280px;margin:0 auto;padding:0 24px 32px}
+.block{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden}
+.bh{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:12px;row-gap:4px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.bh .note.full{grid-column:1 / -1}
+details:not([open]) .bh .note.full{display:none}
+.bh h2{font-size:16px;margin:0}
+.bh .note{color:var(--muted);font-size:12px}
+.scroll{overflow-x:auto}
+table{border-collapse:separate;border-spacing:2px;width:100%;min-width:960px;table-layout:fixed}
+col.c0{width:230px} col.ct{width:84px}
+th,td{padding:5px 6px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th{color:var(--ink2);font-weight:600;font-size:12px}
+th.rl,td.rl{text-align:left}
+td.rl{color:var(--ink);font-weight:600}
+td.rl small{display:block;color:var(--muted);font-weight:400;font-size:11px;white-space:normal}
+td.rl{white-space:normal}
+td.c{border-radius:4px;cursor:default;min-width:58px}
+td.na{color:var(--muted)}
+td.inc{outline:1.5px dashed var(--warn);outline-offset:-2px}
+tr.cur td.rl{color:var(--accent)}
+tr.norm td{color:var(--ink2);font-style:italic}
+tr.mult td{font-weight:700;color:var(--ink)}
+td.c small,tr.mult td small{display:block;font-size:11px;font-style:italic;color:var(--muted)}
+tr.mult td.nomult{font-weight:400;color:var(--muted,#888)}
+td.tot{border-left:2px solid var(--line);font-weight:600}
+.foot{color:var(--ink2);font-size:12px;max-width:1280px;margin:0 auto;padding:0 24px 40px}
+.foot li{margin:3px 0}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:6px;font-size:12px;max-width:300px;display:none;z-index:9;line-height:1.4}
+.pill{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;background:var(--warnbg);color:var(--warn);margin-left:6px}
+.alt{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 14px;margin:12px 0;font-size:13px}
+.resumen{max-width:1280px;margin:0 auto;padding:4px 24px 24px}
+.picks{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.picks label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:14px;padding:3px 10px;font-size:13px;cursor:pointer;background:var(--card);color:var(--ink)}
+.picks label i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.picks input{margin:0}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+.chart h2{font-size:16px;margin:0}
+.csub{color:var(--muted);font-size:12px;margin:2px 0 6px}
+.chart svg{width:100%;height:auto;display:block}
+.chart text{fill:var(--ink2);font-size:11px}
+.chart .gl{stroke:var(--line)}
+.dctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:13px;color:var(--ink2);margin:0 0 6px}
+.dctl label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+.dctl .samesc{margin:0}
+.rd .chart{max-width:760px}
+.rflt{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.rflt button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+.rflt button.on{background:var(--accent,#1d5fa3);color:#fff;border-color:transparent}
+.post{display:flex;gap:12px;border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 10px;background:var(--card)}
+.post .av{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px}
+.post .av.lluvias{background:#dbeafe}.post .av.sequias{background:#f3e3cf}
+.post .pb{min-width:0;flex:1}.post .meta{font-size:13px;color:var(--ink2)}.post .meta b{color:var(--ink);font-size:14px}
+.post .tag{display:inline-block;border-radius:10px;padding:1px 8px;font-size:11px;margin-left:4px}
+.post .tag.lluvias{background:#dbeafe;color:#1d4f91}.post .tag.sequias{background:#f3e3cf;color:#7a4a14}.post .tag.cr{background:#fef3c7;color:#92400e}
+.post h3{font-size:15.5px;margin:4px 0 2px;line-height:1.35}.post .sec{font-size:12px;color:var(--ink2);margin:0 0 6px}
+.post p,.post li{font-size:13.5px;line-height:1.45;margin:6px 0}.post h4{font-size:13px;margin:10px 0 4px}
+.post table{border-collapse:collapse;font-size:12.5px;margin:6px 0;display:block;overflow-x:auto;min-width:0;table-layout:auto}
+.post th,.post td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top;white-space:normal}
+.post th{color:var(--ink2);font-weight:600}.post details summary{cursor:pointer;color:var(--accent,#1d5fa3);font-size:13px;margin-top:6px}
+.post blockquote{margin:6px 0;padding-left:10px;border-left:3px solid var(--line);font-size:13.5px}
+.dleg{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--ink2);margin:0 0 8px}
+.dleg span{display:inline-flex;align-items:center;gap:5px}
+.dleg i{display:inline-block;width:16px}
+.dleg .bar{height:10px;background:var(--muted);opacity:.45;width:10px;border-radius:1px}
+.dleg .acc{height:0;border-top:2px solid var(--ink2)}
+.dleg .nor{height:0;border-top:2px dashed #9aa0a6}
+.dleg .d97{height:0;border-top:2px dotted var(--ink2)}
+.dleg .na{height:5px;background:var(--muted);opacity:.5;width:10px}
+.smgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.sm{border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.sm p{margin:0;font-size:13px;color:var(--ink)}
+.sm p span{color:var(--muted);font-size:12px}
+.smleg{display:flex;flex-wrap:wrap;gap:16px;align-items:center;font-size:13px;color:var(--ink2);margin:0 0 8px}
+.smleg span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none}
+.smleg svg{flex:none;width:26px !important;height:10px !important;display:inline-block;margin:0}
+.smleg .samesc{margin:0}
+.sm .snote{margin:2px 0 0;font-size:11.5px;color:var(--muted)}
+.samesc{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--ink2);margin:0 0 8px;cursor:pointer}
+table.xt td.c{text-align:center}
+.xleg{display:flex;flex-wrap:wrap;gap:12px;color:var(--ink2);font-size:12px;margin-top:6px}
+.xleg span{display:inline-flex;align-items:center;gap:5px}
+.xleg i{display:inline-block;width:18px;height:11px;border-radius:2px;border:1px solid var(--line)}
+.chart .ser{transition:opacity .12s}
+.chart .ser.dim{opacity:.12}
+@media (max-width:640px){.resumen{padding-left:16px;padding-right:16px}}
+.metodo{max-width:1280px;margin:0 auto;padding:8px 24px 32px;color:var(--ink);line-height:1.5;font-size:14px}
+.metodo>*{max-width:860px}
+.metodo h2{font-size:16px;margin:22px 0 6px}
+.metodo ul{padding-left:20px;margin:4px 0}
+.metodo table.mt{border-collapse:collapse;width:100%;min-width:0;table-layout:auto;margin:8px 0;font-size:13px}
+.metodo table.mt th,.metodo table.mt td{border-bottom:1px solid var(--line,#ddd);padding:5px 8px;text-align:left;vertical-align:top;white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:manual}
+@media (max-width:640px){.metodo{padding-left:16px;padding-right:16px}}
+@media (max-width:640px){header,.bar,main,.foot{padding-left:16px;padding-right:16px}}
+.pcut{font-size:9px;fill:var(--muted)}.tipbtn{cursor:help;border-bottom:1px dotted var(--muted);color:var(--ink2)}
+.smbox div{display:flex;align-items:center;gap:8px;white-space:nowrap}.smbox{margin-left:auto;max-width:360px;padding:8px 12px;border:1px solid var(--line,#ddd);border-left:3px solid var(--ink2);border-radius:6px;font-size:12.5px;color:var(--ink2);background:var(--card)}.smbox .k{display:inline-block;width:22px;color:var(--ink2)}
+.smleg .smbox span{display:inline;white-space:nowrap}
+.tagline{margin:-4px 0 6px;font-size:16px;color:var(--ink2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Monitor SAE-FEN</h1>
+  <p class="tagline">Seguimiento de precipitaciones, caudales y alertas en Perú</p>
+  <p class="sub" id="sub"></p>
+</header>
+<div class="cut" id="cut"></div>
+<div class="bar">
+  <div class="seg" role="group" aria-label="Red de estaciones">
+    <button data-net="resumen" aria-pressed="true">Resumen</button>
+    <button data-net="reporte" aria-pressed="false">Monitoreo de medios</button>
+    <button data-net="diario" aria-pressed="false">Data diaria</button>
+    <button data-net="aeropuerto" aria-pressed="false">Data mensual</button>
+    <button data-net="metodo" aria-pressed="false">Metodología</button>
+  </div>
+  <div class="legend" aria-hidden="true">0 mm
+    <i style="background:var(--s0)"></i><i style="background:var(--s1)"></i><i style="background:var(--s2)"></i><i style="background:var(--s3)"></i><i style="background:var(--s4)"></i><i style="background:var(--s5)"></i><i style="background:var(--s6)"></i><i style="background:var(--s7)"></i>
+    ≥ 600 mm
+    <span class="dashnote" id="dashnote"></span>
+  </div>
+  <details class="howto" id="howto"><summary><span class="q" aria-hidden="true">?</span>Cómo leer las tablas</summary><div class="hpop">
+    <p><b>Filas por temporada</b> (setiembre a julio):</p>
+    <ul><li><b>1982-83 y 1997-98:</b> los dos episodios El Niño fuertes de referencia.</li>
+    <li><b>2026-27:</b> la temporada en curso; el mes con * suma del día 1 al día de corte.</li></ul>
+    <p><b>Normal:</b> promedio histórico de 1991 a 2020, sin los años con El Niño (1992, 1998 y 2017). Si la estación no tiene datos hasta el 2020, el periodo usado se indica debajo de "Normal". <b>Múltiplo:</b> cuántas veces la normal llovió en 2026-27 (10× = diez veces lo normal).</p>
+    <p>La escala de colores representa la cantidad de lluvia del mes en mm, según se detalla en la esquina superior derecha. El borde punteado marca los meses con menos de 80% de días con dato.</p>
+    <p class="hfoot">** normal tomada de una estación a más de 25 km · ⚠ dato con observación de calidad (pase el cursor para ver el detalle).</p>
+  </div></details>
+</div>
+<main id="main"></main>
+<section id="resumen" class="resumen" hidden>
+  <div class="chart"><h2>2026-27 frente a 1997-98, por región (mm)</h2><p class="csub">1997-98 solo en meses con cobertura de al menos 80%. ** = normal de una estación a más de 25 km. Cada minigráfico tiene su propia escala: el máximo está junto al nombre.</p>
+    <div class="smleg"><label class="samesc"><input type="checkbox" id="samesc"> Misma escala para todas</label>
+      <span><svg width="26" height="10"><line x1="2" y1="5" x2="22" y2="5" stroke="var(--ink2)" stroke-width="2.5" stroke-linecap="round"/><circle cx="22" cy="5" r="3" fill="var(--ink2)"/></svg>2026-27 (en curso)</span>
+      <span><svg width="26" height="10"><line x1="2" y1="5" x2="22" y2="5" stroke="var(--ink2)" stroke-width="1.8" stroke-dasharray="1 4" stroke-linecap="round"/><circle cx="22" cy="5" r="2.5" fill="var(--card)" stroke="var(--ink2)"/></svg>1997-98 (Niño extraordinario)</span>
+      <span><svg width="26" height="10"><line x1="2" y1="5" x2="24" y2="5" stroke="#9aa0a6" stroke-width="2"/></svg>Normal 1991-2020 sin años Niño</span>
+      <div class="smbox"><div><svg width="26" height="10"><line x1="2" y1="5" x2="22" y2="5" stroke="var(--ink2)" stroke-width="1.8" stroke-dasharray="1 4" stroke-linecap="round"/><circle cx="22" cy="5" r="2.5" fill="var(--card)" stroke="var(--ink2)"/></svg> Mes completo</div><div><svg width="26" height="10"><line x1="2" y1="5" x2="22" y2="5" stroke="var(--ink2)" stroke-width="2.5" stroke-linecap="round"/><circle cx="22" cy="5" r="3" fill="var(--ink2)"/></svg> <span>Mes en curso (<b id="smcorte" style="font-weight:normal"></b>)</span></div></div>
+      </div>
+    <div class="smgrid" id="smgrid"></div></div>
+  <div class="chart"><h2>Veces la normal, temporada 2026-27</h2><p class="csub">Lluvia de cada mes dividida entre su normal (mes en curso: misma ventana de días). 1× = mes normal; más de 1× = más lluvia que lo normal. s/d = sin dato suficiente (pase el cursor para ver el motivo). ** = normal de una estación a más de 25 km. Talara: noviembre no cuenta con el dato del 22-nov, día de lluvias fuertes en la zona, por lo que su múltiplo podría estar subestimado.</p><div class="scroll"><table class="xt" id="xtab"></table></div><div class="xleg" id="xleg"></div></div>
+</section>
+<section id="reporte" class="resumen rd" hidden>
+  <div class="chart"><h2>Monitoreo de medios</h2><p class="csub">Recopilación diaria de lo que reportan fuentes oficiales (SENAMHI, COEN, ANA, ENFEN) y prensa sobre lluvias y sequías. Elaborado para uso interno.</p>
+    <div class="rflt"><button data-f="lluvias" class="on">💧 Excesos de lluvia</button><button data-f="sequias">🌾 Sequías y agro</button><button data-f="all">Ambos</button></div>
+    <div id="rfeed"></div></div>
+</section>
+<section id="diario" class="resumen" hidden>
+  <div class="chart"><h2>Lluvia diaria y acumulada, por región (mm)</h2><p class="csub">Barras = lluvia de cada día; línea de color = acumulado 2026 (en "Últimos 30 días" y "Toda la temporada" suma corrido todo el periodo; en "Mes" empieza en cero el día 1); línea de puntos = mismo acumulado en 1997-98; línea gris punteada = normal 1991-2020 sin años Niño acumulada (** = de una estación a más de 25 km); marca gris en la base = día sin parte. Pase el cursor sobre un día para ver el detalle.</p>
+    <div class="dctl"><span>Periodo:</span><label><input type="radio" name="dper" value="mes"> Mes: <select id="dmon"></select></label><label><input type="radio" name="dper" value="30" checked> Últimos 30 días</label><label><input type="radio" name="dper" value="all"> Toda la temporada</label><label class="samesc"><input type="checkbox" id="dsame"> Misma escala para todas</label></div>
+    <div class="dleg"><span><i class="bar"></i>lluvia del día</span><span><i class="acc"></i>acumulado 2026</span><span><i class="nor"></i>normal acumulada</span><span><i class="d97"></i>acumulado 1997-98 (mismas fechas)</span><span><i class="na"></i>sin parte</span></div>
+    <div class="smgrid" id="dgrid"></div></div>
+</section>
+<article id="metodo" class="metodo" hidden>
+<h2>1. Qué muestra cada tabla</h2>
+<p>Cada bloque es una estación. Las columnas son los meses de una temporada de lluvias, de setiembre a julio. Las filas son:</p>
+<ul>
+<li><b>1982-83 y 1997-98</b>: lluvia mensual en los dos episodios El Niño fuertes de referencia.</li>
+<li><b>2026-27</b>: la temporada en curso. El mes en curso (marcado con *) suma del día 1 al día de corte.</li>
+<li><b>Normal</b>: lluvia promedio de ese mes con los años disponibles entre 1991 y el 2020.</li>
+<li><b>Múltiplo 26/27</b>: lluvia de 2026-27 dividida entre la normal. 1× es un mes normal; 10× es diez veces lo normal.</li>
+</ul>
+<p>Los colores siguen una sola escala de azules (0 a ≥ 600 mm) para todas las filas, incluida la normal, para ver a simple vista cuánto se desvía cada mes.</p>
+
+<h2>2. Fuentes</h2>
+<table class="mt">
+<thead><tr><th>Red</th><th>Fuente</th><th>Uso</th><th>Periodo</th></tr></thead>
+<tbody>
+<tr><td>Aeropuertos</td><td>Partes SYNOP de los aeropuertos, leídos de Ogimet (espejo del sistema mundial de la OMM)</td><td>Temporada en curso y normal 2001-2020</td><td>Desde el 2001</td></tr>
+<tr><td>Aeropuertos</td><td>NOAA GHCN-Daily (deriva de los mismos partes SYNOP)</td><td>1982-83, 1997-98 y normal 1991-2000</td><td>Casi completo hasta 1998; muy pocos días desde el 2006</td></tr>
+<tr><td>SENAMHI</td><td>Monitor de precipitación (capas WFS de IDESEP)</td><td>Temporada en curso, preliminar</td><td>Ventana móvil de 15 días; descarga diaria desde el 13 de octubre del 2026</td></tr>
+<tr><td>SENAMHI</td><td>Portal de datos históricos por estación</td><td>1982-83, 1997-98 y normal</td><td>Hasta el 2013-2015, según la estación</td></tr>
+</tbody></table>
+<p>Ogimet y NOAA son <b>fuentes de contraste</b>, no datos oficiales de SENAMHI. Cada archivo descargado se guarda sin modificar, con su fecha y URL.</p>
+
+<h2>3. Lluvia diaria de los aeropuertos</h2>
+<ul>
+<li>Se usa el acumulado de 24 horas del parte de las 12 UTC (07:00 en Lima). Cubre de las 07:00 del día anterior a las 07:00 del día del parte, y se asigna al día del parte.</li>
+<li>Si el parte dice que no hubo precipitación, el día vale 0 mm. Si no hay parte de las 12 UTC, el día es <b>faltante</b>, nunca cero.</li>
+<li>Se descartan como sospechosos los grupos fuera de orden dentro del parte, los códigos 900-989 y los acumulados de 24 horas de más de 300 mm.</li>
+</ul>
+
+<h2>4. Control de calidad</h2>
+<ul>
+<li><b>NOAA</b>: se excluyen los valores con flag O (atípico) y los de 90,0 a 99,9 mm. Estos últimos parecen códigos del parte leídos como lluvia.</li>
+<li><b>Estaciones áridas</b> (mediana anual menor a 10 mm: Trujillo, Chimbote · Buena Vista, Lima, Pisco): se excluye todo día de más de 50 mm.</li>
+<li><b>Norte</b>: los días muy altos no se excluyen, porque en episodios El Niño son reales; solo se marcan como "a revisar".</li>
+<li><b>Flag D de NOAA</b>: falló el control de duplicados. Casi siempre son días de 0 mm. Se cuentan como dato, pero el detalle de la celda dice cuántos hay.</li>
+<li><b>Exclusiones manuales</b>: Chiclayo, 20 de octubre del 2010 (60 mm). Ese único día subía la normal de octubre de 1,2 a 4,2 mm y no se puede verificar, porque Ogimet y NOAA salen del mismo parte.</li>
+<li>Un día excluido cuenta como faltante. El dato original no se borra.</li>
+</ul>
+
+<h2>5. Cobertura</h2>
+<ul>
+<li>Un mes se muestra como comparable si tiene datos en al menos <b>80%</b> de sus días. Si no, la celda lleva borde punteado y no se calcula el múltiplo.</li>
+<li>No se interpolan ni se rellenan días faltantes.</li>
+</ul>
+
+<h2>6. Normal</h2>
+<ul>
+<li>Es el promedio de los totales mensuales de los <b>años disponibles entre 1991 y el 2020</b>. Solo entran los años con datos en al menos 80% de los días de ese mes.</li>
+<li><b>Se excluyen los años con Niño costero fuerte: 1992, 1998 y 2017.</b> En el norte esos años multiplican la lluvia de enero a abril (en Piura, enero-abril de 1998 sumó 1 590 mm y el del 2017, 844 mm, frente a una mediana de 61 mm), y con ellos la normal dejaría de representar un año típico. Así, "veces la normal" se lee como "veces un año sin Niño". Por eso esta normal no coincide con la normal oficial de SENAMHI, que incluye todos los años.</li>
+<li>Se piden al menos 20 años. Si al quitar los años Niño un mes queda con 18 o 19, se acepta y se marca en el detalle (p. ej., Piura en febrero y Chiclayo en enero).</li>
+<li>Por eso el periodo real cambia según la estación: las series históricas de SENAMHI terminan alrededor del 2013-2015, así que su normal va de 1991 al 2013-2015. Los años exactos de cada estación aparecen en su fila Normal.</li>
+<li>Es un <b>cálculo propio</b>, no la normal oficial de SENAMHI.</li>
+<li><b>Aeropuertos</b>: primero se usa la normal del propio aeropuerto (NOAA 1991-2000 y Ogimet 2001-2020). Si no alcanzan los años, se usa una estación SENAMHI cercana, declarada a mano, marcada "otra fuente" y con su distancia.</li>
+<li>Si esa estación está a más de 25 km, la normal y el múltiplo llevan ** y son referenciales.</li>
+<li><b>Chimbote</b>: desde el 3 de noviembre del 2026, toda la serie (1982-83, 1997-98, normal y temporada en curso) sale de la estación SENAMHI Buena Vista, en el valle de Casma (histórico 000435 y monitor #109014), a unos 46 km de la ciudad. El aeropuerto de Chimbote no envía partes desde noviembre del 2025, y su serie NOAA no tiene ningún mes con 90% de días en 1982-83 ni en 1997-98.</li>
+</ul>
+<table class="mt" id="normtab"></table>
+
+<h2>7. Múltiplo</h2>
+<ul>
+<li>El mes en curso se compara contra la normal de la <b>misma ventana de días</b>: por ejemplo, del 1 al 28 de octubre contra el promedio del 1 al 28 de octubre de los mismos años de la normal. Esos años se eligen una vez por mes (al menos 80% de días con dato en el mes completo) y son los mismos para cualquier ventana, de modo que la normal acumulada día a día solo sube. No se prorratea la normal del mes completo.</li>
+<li>Cuando no se puede calcular, la celda dice "s/d" y el detalle explica el motivo: no hay normal, falta cobertura en el 2026 o la normal es 0 mm.</li>
+<li>Con normales muy bajas (meses secos de la costa), pocos milímetros dan múltiplos muy altos. Conviene leerlos junto con los milímetros. Por eso, en el mes en curso, si la normal de los días transcurridos es menor a 1 mm y el múltiplo pasa de 100×, se muestra "&gt; 100×" y la diferencia en milímetros frente a la normal. En la fila Normal se indica también la normal de los días transcurridos.</li>
+</ul>
+
+<h2>8. Limitaciones</h2>
+<ul>
+<li>Los datos del monitor SENAMHI son preliminares y pueden corregirse.</li>
+<li>Las series históricas de SENAMHI terminan alrededor del 2013-2015, así que su normal no cubre 1991-2020 completo.</li>
+<li>Guayaquil no tiene histórico ni normal: no está en NOAA y falta el dato de INAMHI.</li>
+<li>Una estación vecina puede no representar el clima del aeropuerto, sobre todo entre costa y valle.</li>
+</ul>
+<h2>9. Referencia histórica de Lima: 15 de enero de 1970</h2>
+<p>La lluvia más intensa registrada en Lima urbana ocurrió la tarde del 15 de enero de 1970: <b>16 mm en unas 5 horas</b> en la estación Hipólito Unanue (Pueblo Libre, 70 m s. n. m.; PUCP-SENAMHI, código 000615, con datos de 1968 a 1990). Ese día la estación Von Humboldt (La Molina) registró 9,7 mm y Campo de Marte, 2,4 mm: la lluvia fue muy desigual dentro de la ciudad. Como comparación, la lluvia de un año promedio en Hipólito Unanue es de 8,3 mm.</p>
+<p>Se muestra aparte de 1982-83 y 1997-98 por dos razones: el estudio del IGP no lo atribuye a El Niño ni a La Niña, y no es una medición del aeropuerto Jorge Chávez, cuya serie disponible empieza en 1981. La serie diaria de Hipólito Unanue no está publicada; solo se cita el evento.</p>
+<p>Fuentes: MML-PNUD, <i>Mapas de peligros, vulnerabilidad y riesgos … de la Costa Verde</i>, informe final, diciembre del 2014 (SIGRID, documento 15427), p. 92; Giráldez, Silva, Flores y Trasmonte (2022), <i>Climate</i> 10(8):112; SENAMHI, catálogo de estaciones (01404SENA-1), p. 23.</p>
+</article>
+<ul class="foot" id="foot"></ul>
+<div id="tip" role="tooltip"></div>
+<script>
+const D = /*__DATA__*/null;
+const MES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","setiembre","octubre","noviembre","diciembre"];
+const anio = y => (y>=2000 ? "del " : "de ") + y;
+function fdate(s){ const d=new Date(s.length>10 ? s : s+"T12:00:00"); return `${d.getDate()} de ${MES[d.getMonth()]} ${anio(d.getFullYear())}`; }
+function fhora(s){ const d=new Date(s); let h=d.getHours(); const ap = h<12 ? "a. m." : "p. m."; h = h%12 || 12; return `${h}:${String(d.getMinutes()).padStart(2,"0")} ${ap}`; }
+// Formato SAE: miles con espacio (no separable) y decimales con coma
+function num(v, d=1, fixed=true){ if (v==null) return "—"; let s = v.toFixed(d); if (!fixed) s = s.replace(/\.?0+$/,"");
+  let [e, f] = s.split("."); e = e.replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0"); return f ? `${e},${f}` : e; }
+const fmt = v => num(v, 1);
+const fx = v => num(v, 1, false) + "×";
+// tope: mes en curso con normal de la ventana < 1 mm y múltiplo > 100× (decisión 2026-12-07)
+const capX = x => x && x.x!=null && x.window_to && x.normal_same < 1 && x.x > 100;
+const fns = v => v < 1 ? num(v, 2, false) : fmt(v);
+const pct = v => num(v, 1, false) + "%";
+const STEPS = [0.5, 5, 20, 50, 100, 200, 400, 600];
+function shade(mm){ if(mm==null) return ""; let i=0; while(i<STEPS.length-1 && mm>=STEPS[i+1]) i++; if(mm<STEPS[0]) i=0; return i; }
+function cellStyle(mm){ const i=shade(mm); if(i==="") return ""; const dark = i>=4; return `background:var(--s${i});color:${dark?"#fff":"var(--ink)"}`; }
+const tip = document.getElementById("tip");
+// si no cabe debajo del cursor, va arriba (se cortaba en los minigráficos de la última fila, 2026-11-04)
+function placeTip(e){ const x=Math.min(e.clientX+14, innerWidth-tip.offsetWidth-8); let y=e.clientY+14; if (y+tip.offsetHeight > innerHeight-8) y=Math.max(8, e.clientY-14-tip.offsetHeight); tip.style.left=x+"px"; tip.style.top=y+"px"; }
+function showTip(e, html){ tip.innerHTML = html; tip.style.display="block"; placeTip(e); }
+document.addEventListener("mouseover", e => { const t=e.target.closest("[data-tip]"); if(t) showTip(e, t.dataset.tip); else tip.style.display="none"; });
+document.addEventListener("mousemove", e => { if(tip.style.display==="block") placeTip(e); });
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+
+function render(net){
+  document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.net===net));
+  const isM = net==="metodo" || net==="resumen" || net==="diario" || net==="reporte";
+  ["main","foot"].forEach(id => document.getElementById(id).hidden = isM);
+  document.querySelector(".legend").style.visibility = isM ? "hidden" : ""; document.getElementById("howto").hidden = isM; if (isM) document.getElementById("howto").open = false;
+  document.getElementById("resumen").hidden = net!=="resumen";
+  document.getElementById("diario").hidden = net!=="diario";
+  document.getElementById("reporte").hidden = net!=="reporte";
+  if (net==="reporte") { document.getElementById("metodo").hidden = true; drawReporte(); return; }
+  if (net==="diario") { document.getElementById("metodo").hidden = true; drawDaily(); return; }
+  if (net==="resumen") { document.getElementById("metodo").hidden = true; drawSummary(); return; }
+  document.getElementById("metodo").hidden = !isM;
+  if (isM) {
+    document.getElementById("normtab").innerHTML = `<thead><tr><th>Estación</th><th>Normal usada</th></tr></thead><tbody>` +
+      D.blocks.map(b => `<tr><td>${b.station}${b.network==="senamhi"?" (SENAMHI)":""}</td><td>${b.normal.some(n=>n.mm!=null)?esc(b.normal_label||"misma estación")+(b.normal_far?" **":""):"sin normal"}</td></tr>`).join("") + `</tbody>`;
+    return;
+  }
+  const M = D.months;
+  let h = "";
+  for (const b of D.blocks.filter(b => b.network===net)) {
+    h += `<details class="block" open><summary class="bh"><h2><span class="chev" aria-hidden="true">▾</span>${b.station}${b.country!=="Perú"?` <span class="pill">${b.country}</span>`:""}</h2><span class="note">Último dato 2026-27: ${b.last_data?fdate(b.last_data):"sin datos"}</span>${b.note?`<span class="note full">${b.note}</span>`:""}</summary><div class="scroll"><table>`;
+    h += `<colgroup><col class="c0">${M.map(()=>"<col>").join("")}<col class="ct"></colgroup>`;
+    h += `<thead><tr><th class="rl">Temporada</th>${M.map(m=>`<th>${m}</th>`).join("")}<th>Total</th></tr></thead><tbody>`;
+    const hasN = b.normal.some(n=>n.mm!=null);  // sin histórico ni normal (p. ej. Guayaquil): solo la fila 2026-27
+    for (const r of b.rows) {
+      if (!r.current && !r.cells.some(c=>c && c.mm!=null)) continue;
+      let tot=0, allOk=true, any=false;
+      const tds = r.cells.map((c,i) => {
+        if (!c) { if(!r.current) allOk=false; return `<td class="c na">${r.current?"":"—"}</td>`; }
+        const ok = c.complete >= D.min_complete;
+        if (c.mm!=null){ tot+=c.mm; any=true; } if(!ok) allOk=false;
+        const per = c.partial_to ? `1-${c.partial_to} ${M[i]} (mes en curso)` : M[i];
+        const t = `<b>${b.station} · ${r.label} · ${per}</b><br>${fmt(c.mm)} mm<br>Días con dato: ${c.days} de ${c.expected} (${pct(c.complete)})<br>${esc(r.source)}${c.qc_review?`<br>${c.qc_review} día(s) con lluvia muy alta para la estación: valor a revisar`:""}${c.qc_excluded?`<br>${c.qc_excluded} días excluidos por control de calidad (valor 90-99,9 mm, flag O de NOAA o >50 mm en estación árida)`:""}${c.dflag_days?`<br>${c.dflag_days} días con flag D de NOAA (casi siempre 0 mm; podrían ser partes faltantes)`:""}${ok?"":"<br>⚠ Cobertura menor a "+pct(D.min_complete)+": no comparable"}`;
+        return `<td class="c${ok?"":" inc"}${c.mm==null?" na":""}" style="${c.mm!=null?cellStyle(c.mm):""}" data-tip="${esc(t)}">${fmt(c.mm)}${c.partial_to?"*":""}</td>`;
+      }).join("");
+      const totLbl = r.current ? (any?fmt(tot):"—") : (any ? fmt(tot) + (allOk?"":" ⚠") : "—");
+      const totTip = r.current ? "Acumulado de la campaña a la fecha (no comparable con un total completo)" : (allOk ? "Suma Sep-Jul, todos los meses con cobertura suficiente" : "Hay meses con cobertura insuficiente: total incompleto");
+      h += `<tr class="${r.current?"cur":""}"><td class="rl">${r.label}<small>${esc(r.source)}</small></td>${tds}<td class="tot" data-tip="${esc(totTip)}">${totLbl}</td></tr>`;
+    }
+    const nt = b.normal.map((n,i)=>{ const t= n.mm==null ? `Sin normal: solo ${n.years} años entre 1991 y el 2020 tienen al menos 80% de días, sin contar 1992, 1998 ni 2017 (se piden 18).` : `Normal ${M[i]}: promedio de ${n.years} años (${n.first}-${n.last}) con al menos 80% de días, sin 1992, 1998 ni 2017${n.few_years?" (menos de 20 años: mínimo reducido)":""}. ${b.normal_label?esc(b.normal_label)+". ":""}Cálculo propio con los años disponibles entre 1991 y el 2020; no es la normal oficial de SENAMHI.`; const xw=b.multiple[i]; const sub = n.mm!=null && xw && xw.x!=null && xw.window_to ? `<small>al ${xw.window_to}-${M[i].toLowerCase()}: ${fns(xw.normal_same)}</small>` : ""; return `<td class="c${n.mm==null?" na":""}" style="${n.mm!=null?cellStyle(n.mm):""}" data-tip="${esc(t)}">${n.mm==null?"—":fmt(n.mm)+(b.normal_far?"**":"")}${sub}</td>`; }).join("");
+    const ntot = b.normal.every(n=>n.mm!=null) ? fmt(b.normal.reduce((a,n)=>a+n.mm,0)) : "—";
+    if (hasN) h += `<tr class="norm"><td class="rl">Normal${b.normal_far?"**":""}${b.normal_label&&!b.normal_own?' <span class="pill">otra fuente</span>':''}<small>${(()=>{const f=b.normal.filter(n=>n.first);return f.length?`años ${Math.min(...f.map(n=>n.first))}-${Math.max(...f.map(n=>n.last))} · detalle abajo`:"sin normal"})()}</small></td>${nt}<td class="tot">${ntot}</td></tr>`;
+    const mt = b.multiple.map((x,i)=>{ if(!x) return `<td></td>`; if(x.x==null) return `<td class="nomult" data-tip="${esc(x.reason)}">s/d</td>`; const w = x.window_to?`1-${x.window_to} ${M[i]}`:M[i]; const cap=capX(x), mmc=b.rows.find(r=>r.current).cells[i].mm; const t=`${w} 2026 frente a la normal de la misma ventana (${fns(x.normal_same)} mm, ${x.years} años)${b.normal_label?". La normal es de "+esc(b.normal_label):""}.${cap?" Con una normal tan baja el cociente exacto ("+fx(x.x)+") no es informativo; se muestra más de 100× y la diferencia en mm.":""}`; return `<td data-tip="${esc(t)}">${cap?"&gt; 100×":fx(x.x)}${b.normal_far?"**":""}${cap?`<small style="font-weight:400">+${num(mmc-x.normal_same,0,false)} mm vs. normal</small>`:""}</td>`; }).join("");
+    if (hasN) h += `<tr class="mult"><td class="rl">Múltiplo 26/27<small>vs. normal misma ventana</small></td>${mt}<td class="tot"></td></tr>`;
+    h += `</tbody></table></div>${hasN?`<p class="ndet">Normal${b.normal_far?"**":""}: ${b.normal_label?esc(b.normal_label):"cálculo propio, misma estación"}.</p>`:""}</details>`;
+  }
+  if (net==="senamhi") h = `<div class="alt">Red oficial de SENAMHI. Los datos de 2026-27 son preliminares y salen del monitor de precipitación, que se descarga desde el 13 de octubre del 2026: octubre está incompleto. Sirven para contrastar con el aeropuerto cercano; para el seguimiento, use la pestaña Aeropuertos.</div>` + h;
+  document.getElementById("main").innerHTML = h;
+}
+const PAL = ["#2a78d6","#eb6834","#1baf7a","#eda100","#e87ba4","#008300","#6250d6","#e34948"];
+const SB = D.blocks.filter(b => b.network==="aeropuerto");
+SB.forEach((b,i) => b.color = b.country!=="Perú" ? "#8a8984" : PAL[i % PAL.length]);
+let REF97 = false, SAME = false;
+const NORTE = ["Tumbes","Talara","Piura","Chiclayo (Lambayeque)"];
+const SEL = new Set(SB.filter(b => NORTE.includes(b.station)).map(b => b.station));
+function picks(){
+  document.getElementById("picks").innerHTML = SB.map((b,i)=>`<label data-hk="${esc(b.station)}"><input type="checkbox" data-i="${i}" ${SEL.has(b.station)?"checked":""}><i style="background:${b.color}"></i>${b.station}</label>`).join("")
+    + `<label><input type="checkbox" id="allp" ${SEL.size===SB.length?"checked":""}>Todos</label>`
+    + `<label class="refp"><input type="checkbox" id="refp" ${REF97?"checked":""}><svg width="22" height="8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" stroke="var(--ink2)" stroke-width="2" stroke-dasharray="1 4" stroke-linecap="round"/></svg>Mostrar 1997-98 en el gráfico de veces la normal</label>`;
+  document.querySelectorAll("#picks input[data-i]").forEach(c => c.onchange = () => { const s=SB[c.dataset.i].station; c.checked?SEL.add(s):SEL.delete(s); drawSummary(); });
+  document.getElementById("refp").onchange = e => { REF97 = e.target.checked; drawSummary(); };
+  document.getElementById("allp").onchange = e => { SEL.clear(); if(e.target.checked) SB.forEach(b=>SEL.add(b.station)); drawSummary(); };
+}
+function lineChart(el, series, opt){
+  const W=1200,H=360,L=56,R=24,T=14,B=30, M=D.months, n=M.length;
+  // la escala se fija con TODOS los valores (incluido 1997-98), aunque esté oculto: así no salta al apagarlo
+  const all = opt.scale.length ? opt.scale : [1];
+  const xs = i => L + (W-L-R)*i/(n-1);
+  let ys, ticks;
+  if (opt.log) {
+    const lo = Math.pow(10, Math.floor(Math.log10(Math.max(0.1, Math.min(...all, 1))))), hi = Math.pow(10, Math.ceil(Math.log10(Math.max(...all, 10))));
+    ys = v => T + (H-T-B)*(1 - (Math.log10(v)-Math.log10(lo))/(Math.log10(hi)-Math.log10(lo)));
+    ticks=[]; for(let v=lo; v<=hi*1.001; v*=10) ticks.push(+v.toPrecision(3));
+  } else {
+    const mx = Math.max(10, ...all); const st = [2,5,10,20,25,50,100,200,250,500,1000].find(s=>mx/s<=6) || 2000; const top = Math.ceil(mx/st)*st;
+    ys = v => T + (H-T-B)*(1 - v/top); ticks=[]; for(let v=0; v<=top; v+=st) ticks.push(v);
+  }
+  let g = ticks.map(v=>`<line class="gl" x1="${L}" x2="${W-R}" y1="${ys(v)}" y2="${ys(v)}"/><text x="${L-8}" y="${ys(v)+4}" text-anchor="end">${opt.log?fx(v):num(v,0)}</text>`).join("");
+  if (opt.log) g += `<line x1="${L}" x2="${W-R}" y1="${ys(1)}" y2="${ys(1)}" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${W-R}" y="${ys(1)-5}" text-anchor="end">1× = normal</text>`;
+  g += M.map((m,i)=>`<text x="${xs(i)}" y="${H-8}" text-anchor="middle">${m}</text>`).join("");
+  const labels=[];
+  for (const s of series) {
+    const pts = s.pts.map((p,i)=>({...p,i})).filter(p=>p.v!=null);
+    if (!pts.length) continue;
+    let h = "";
+    const yr = s.ref ? "1997-98" : "2026-27";
+    for (let k=1;k<pts.length;k++){ const a=pts[k-1], b=pts[k]; if (s.ref && b.i-a.i>1) continue;
+      const dash = s.ref ? ' stroke-dasharray="1 4"' : ((a.weak||b.weak) ? ' stroke-dasharray="6 4"' : '');
+      h += `<line x1="${xs(a.i)}" y1="${ys(a.v)}" x2="${xs(b.i)}" y2="${ys(b.v)}" stroke="${s.color}" stroke-width="${s.ref?2:2.5}" stroke-opacity="${s.ref?.7:1}" stroke-linecap="round"${dash}/>`; }
+    for (const p of pts) h += `<circle cx="${xs(p.i)}" cy="${ys(p.v)}" r="${s.ref?3:4.5}" fill="${s.ref?"var(--card)":s.color}" stroke="${s.ref?s.color:"var(--card)"}" stroke-width="${s.ref?1.5:2}"/><circle cx="${xs(p.i)}" cy="${ys(p.v)}" r="11" fill="transparent" data-tip="${esc(`<b>${s.name} · ${M[p.i]} ${yr}</b><br>${p.tip}`)}"/>`;
+    // etiqueta junto a la línea: 2026-27 al final; 1997-98 en su máximo
+    const at = s.ref ? pts.reduce((m,p)=>p.v>m.v?p:m) : pts[pts.length-1];
+    labels.push({x:xs(at.i)+8, y:ys(at.v), name: s.ref ? `${s.name} 97-98` : s.name, color:s.color, key:s.key, ref:s.ref});
+    g += `<g class="ser" data-k="${esc(s.key)}">${h}</g>`;
+  }
+  // evitar choques: por columna (misma x), se separan en vertical
+  labels.sort((a,b)=>a.x-b.x||a.y-b.y);
+  for (let k=1;k<labels.length;k++) { const p=labels[k-1], q=labels[k]; if (Math.abs(q.x-p.x)<90 && q.y-p.y<13) q.y=p.y+13; }
+  g += labels.map(l=>`<text class="ser lbl" data-k="${esc(l.key)}" x="${Math.min(l.x, W-R-4)}" y="${Math.min(l.y+4, H-B-2)}" text-anchor="${l.x>W-R-140?"end":"start"}" style="fill:${l.color};font-weight:${l.ref?400:700};${l.ref?"font-style:italic;":""}">${esc(l.name)}</text>`).join("");
+  el.innerHTML = series.length ? `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.aria)}">${g}</svg>` : `<p class="csub">Seleccione al menos un lugar.</p>`;
+}
+// resaltar un lugar al pasar el cursor por su línea, su etiqueta o su casilla
+function hl(key){ document.querySelectorAll("#resumen .ser").forEach(e => e.classList.toggle("dim", key!=null && e.dataset.k!==key)); }
+document.addEventListener("mouseover", e => { if (!e.target.closest("#resumen")) return; const t=e.target.closest(".ser,[data-hk]"); hl(t ? (t.dataset.k||t.dataset.hk) : null); });
+// escala de la tabla de múltiplos: neutral bajo 1×, azules crecientes por encima
+const XSTEPS = [[1,"var(--card)"],[2,"var(--s1)"],[5,"var(--s2)"],[10,"var(--s3)"],[50,"var(--s5)"],[Infinity,"var(--s7)"]];
+const XLBL = ["menos de 1×","1× a 2×","2× a 5×","5× a 10×","10× a 50×","50× o más"];
+function xstyle(v){ const k = XSTEPS.findIndex(([t])=>v<t); return `background:${XSTEPS[k][1]};color:${k>=4?"#fff":"var(--ink)"}`; }
+function xTable(){
+  const M = D.months;
+  let h = `<colgroup><col class="c0">${M.map(()=>"<col>").join("")}</colgroup><thead><tr><th class="rl">Región</th>${M.map(m=>`<th>${m}</th>`).join("")}</tr></thead><tbody>`;
+  for (const b of SB) {
+    const cur = b.rows.find(r=>r.current);
+    h += `<tr><td class="rl">${b.station}${b.normal_far?"**":""}</td>` + b.multiple.map((x,i)=>{
+      if (!x) return `<td class="c"></td>`;
+      if (x.x==null) return `<td class="c na" data-tip="${esc(x.reason)}">s/d</td>`;
+      const c = cur.cells[i], w = x.window_to ? `1-${x.window_to} ${M[i]}` : M[i];
+      const cap = capX(x);
+      const t = `<b>${b.station} · ${w} 2026-27</b><br>${cap?"más de 100×":fx(x.x)} la normal<br>Lluvia: ${fmt(c.mm)} mm · normal de la misma ventana: ${fns(x.normal_same)} mm (${x.years} años${x.few_years?", menos de 20: mínimo reducido":""})${b.normal_label?"<br>Normal: "+esc(b.normal_label):""}`;
+      return `<td class="c" style="${xstyle(x.x)}" data-tip="${esc(t)}">${cap?"&gt; 100×":fx(x.x)}${x.window_to?"*":""}</td>`;
+    }).join("") + `</tr>`;
+  }
+  document.getElementById("xtab").innerHTML = h + `</tbody>`;
+  document.getElementById("xleg").innerHTML = XSTEPS.map(([,c],k)=>`<span><i style="background:${c}"></i>${XLBL[k]}</span>`).join("") + `<span>* mes en curso</span>`;
+}
+function smallMultiples(){
+  const r97 = b => b.rows.find(r=>r.label==="1997-98");
+  const ok97 = c => c && c.mm!=null && c.complete>=D.min_complete;
+  const list = SB.filter(b => b.country==="Perú").map(b => {
+    const cur = b.rows.find(r=>r.current);
+    const a = r97(b).cells.map(c => ok97(c) ? c.mm : null), n = cur.cells.map(c => c && c.mm!=null ? c.mm : null);
+    const nr = b.normal.map(x => x && x.mm!=null ? x.mm : null);
+    return {b, a, n, nr, mx: Math.max(1, ...[...a, ...n, ...nr].filter(v=>v!=null))};
+  });
+  const gmx = Math.max(...list.map(x=>x.mx));
+  const W=300,H=130,L=8,R=8,T=8,B=18, M=D.months, xs=i=>L+(W-L-R)*i/(M.length-1);
+  document.getElementById("smgrid").innerHTML = list.map(({b,a,n,nr,mx}) => {
+    const top = SAME ? gmx : mx, ys = v => T+(H-T-B)*(1-v/top), cur = b.rows.find(r=>r.current), pi = cur.cells.findIndex(c=>c && c.partial_to);
+    const seg = (v, dot, w, col=b.color) => { let g=""; for (let i=1;i<v.length;i++) if (v[i]!=null && v[i-1]!=null) g += `<line x1="${xs(i-1)}" y1="${ys(v[i-1])}" x2="${xs(i)}" y2="${ys(v[i])}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"${dot?' stroke-dasharray="1 4"':''}/>`; return g; };
+    const ntip = nr.map((x,i)=> x==null ? "" : `<circle cx="${xs(i)}" cy="${ys(x)}" r="7" fill="transparent" data-tip="${esc(`<b>${b.station} · ${M[i]}, normal</b><br>${fmt(x)} mm${b.normal_label?"<br>"+b.normal_label:""}`)}"/>`).join("");
+    const pts = (v, dot, yr) => v.map((x,i)=> x==null ? "" : `<circle cx="${xs(i)}" cy="${ys(x)}" r="${dot?2.5:3.5}" fill="${dot?"var(--card)":b.color}" stroke="${b.color}" stroke-width="1.3"/><circle cx="${xs(i)}" cy="${ys(x)}" r="9" fill="transparent" data-tip="${esc(`<b>${b.station} · ${M[i]} ${yr}</b><br>${fmt(x)} mm`)}"/>`).join("");
+    const g = `<line class="gl" x1="${L}" x2="${W-R}" y1="${ys(0)}" y2="${ys(0)}"/>` + M.map((m,i)=>`<text x="${xs(i)}" y="${H-4}" text-anchor="middle">${m[0]}</text>`).join("")
+      + seg(nr,false,2,"#9aa0a6") + ntip + seg(a,true,1.8) + seg(n,false,2.5) + pts(a,true,"1997-98") + pts(n,false,"2026-27");
+    if (![...a,...n].some(v=>v!=null)) return `<div class="sm"><p><b>${b.station}</b></p><p class="csub">Sin datos suficientes: 1997-98 tiene menos de 90% de días por mes y no hay partes del 2026.</p></div>`;
+    return `<div class="sm"><p><b>${b.station}${b.normal_far?"**":""}</b> <span>· máx. ${num(top,0)} mm${nr.some(v=>v!=null)?"":" · sin normal"}</span></p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(b.station)}: 2026-27 frente a 1997-98">${g}</svg>${(()=>{ const ref = b.station==="Lima-Callao" ? `<b>Referencia histórica</b><br>El 15 de enero de 1970 cayeron 16 mm en unas 5 horas en la estación Hipólito Unanue (Pueblo Libre), el máximo registrado en Lima urbana; ese día Von Humboldt marcó 9,7 mm y Campo de Marte, 2,4 mm. Detalle y fuentes en Metodología.` : "", esc2 = !SAME && top<5 ? `<b>Escala de 0 a ${num(top,0)} mm</b><br>En una zona casi sin lluvia, una garúa de pocas décimas se ve como un salto grande. Con "Misma escala para todas" esta región queda casi plana.` : ""; const t=[ref,esc2].filter(Boolean).join("<br><br>"); return t ? `<p class="snote"><span class="tipbtn" tabindex="0" data-tip="${esc(t)}">ⓘ ${ref&&esc2?"Referencia histórica y escala":ref?"Referencia histórica":"Sobre la escala"}</span></p>` : ""; })()}</div>`;
+  }).join("");
+  { const c = SB[0].rows.find(r=>r.current).cells.find(c=>c && c.partial_to), i = SB[0].rows.find(r=>r.current).cells.findIndex(c=>c && c.partial_to); document.getElementById("smcorte").textContent = c ? `al ${c.partial_to} de ${M[i].toLowerCase()}.` : ""; }
+  document.getElementById("samesc").checked = SAME;
+  document.getElementById("samesc").onchange = e => { SAME = e.target.checked; smallMultiples(); };
+}
+let RF = "lluvias";
+function drawReporte(){
+  const DS = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"], MF = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","setiembre","octubre","noviembre","diciembre"];
+  const P = (D.reportes||[]).filter(p => RF==="all" || p.tipo===RF);
+  document.getElementById("rfeed").innerHTML = P.length ? P.map(p => { const t = new Date(p.date+"T12:00:00");
+    return `<article class="post"><div class="av ${p.tipo}">${p.tipo==="lluvias"?"💧":"🌾"}</div><div class="pb">
+      <div class="meta"><b>${DS[t.getDay()]} ${t.getDate()} de ${MF[t.getMonth()]} de ${t.getFullYear()}</b> <span class="tag ${p.tipo}">${p.tipo==="lluvias"?"Excesos de lluvia":"Sequías y agro"}</span></div>
+      <h3>${esc(p.tit || p.head)}</h3>${p.tit?`<p class="sec">${esc(p.head)}</p>`:""}<div>${p.first}</div>${p.rest?`<details><summary>Ver más</summary>${p.rest}</details>`:""}</div></article>`; }).join("")
+    : `<p class="csub">Sin reportes.</p>`;
+  document.querySelectorAll(".rflt button").forEach(b => { b.classList.toggle("on", b.dataset.f===RF); b.onclick = () => { RF = b.dataset.f; drawReporte(); }; });
+}
+let DPER = "30", DSAME = false, DMON = null;
+function drawDaily(){
+  const MESL = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  const list = SB.filter(b => b.country==="Perú").map(b => {
+    const past = b.daily.filter(z => !z[4]), cm = past[past.length-1][0].slice(0,7);
+    let r = DPER==="all" ? past : DPER==="mes" ? b.daily.filter(z => z[0].slice(0,7)===(DMON||cm)) : past.slice(-30);
+    if (DPER!=="mes") {  // "Últimos 30 días" y "Toda la temporada": acumulado corrido, no se reinicia al cambiar de mes
+      const inc = (z, j) => { const k = b.daily.indexOf(z), p = b.daily[k-1]; return z[j]==null ? null : (p && p[0].slice(0,7)===z[0].slice(0,7) && p[j]!=null ? z[j]-p[j] : z[j]); };
+      const a = [0,0,0], has = [false,false,false];
+      r = r.map(z => { const o = [z[0], z[1], null, null, 0, null];
+        [[2,1],[3,2],[5,3]].forEach(([j,q],t) => { const v = j===2 ? z[1] : inc(z,j); if (v!=null){ a[t]+=v; has[t]=true; } o[j] = has[t] ? Math.round(a[t]*100)/100 : null; });
+        o[2] = Math.round(a[0]*10)/10; return o; });
+    }
+    return {b, r, mx: Math.max(1, ...r.flatMap(z => [z[1]||0, z[2], z[3]||0, z[5]||0]))};
+  });
+  const gmx = Math.max(...list.map(x=>x.mx));
+  const W=320,H=150,L=8,R=8,T=10,B=20;
+  document.getElementById("dgrid").innerHTML = list.map(({b,r,mx}) => {
+    if (!r.some(z=>z[1]!=null)) return `<div class="sm"><p><b>${b.station}</b></p><p class="csub">Sin partes diarios en el periodo.</p></div>`;
+    const n = r.length, bw = (W-L-R)/n, top = DSAME ? gmx : mx, y = v => T+(H-T-B)*(1-v/top), x = i => L+bw*i+bw/2;
+    const dd = z => { const t = new Date(z[0]+"T12:00:00"); return [t.getDate(), t.getMonth()]; };
+    let s = `<line class="gl" x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}"/>`;
+    r.forEach((z,i) => {
+      const [d,m] = dd(z);
+      if (d===1 && i>0) s += `<line x1="${L+bw*i}" x2="${L+bw*i}" y1="${T}" y2="${y(0)}" stroke="var(--line)" stroke-dasharray="2 3"/><text x="${L+bw*i+3}" y="${T+8}">1 ${MESL[m]}</text>`;
+      s += z[4] ? "" : z[1]==null ? `<rect x="${L+bw*i+0.5}" y="${y(0)-5}" width="${Math.max(bw-1,1)}" height="5" fill="var(--muted)" opacity=".5"/>`
+        : `<rect x="${L+bw*i+0.5}" y="${y(z[1])}" width="${Math.max(bw-1,1)}" height="${y(0)-y(z[1])}" fill="${b.color}" opacity=".45"/>`;
+      const t = z[4] ? `<b>${b.station} · ${fdate(z[0])}</b><br>Aún no transcurre${z[3]!=null?"<br>Normal acumulada a esa fecha: "+fmt(z[3])+" mm":""}${z[5]!=null?"<br>1997-98 a esa fecha: "+fmt(z[5])+" mm":""}` : `<b>${b.station} · ${fdate(z[0])}</b><br>${z[1]==null?"sin parte":fmt(z[1])+" mm"}<br>${DPER==="30"?"Acumulado de la ventana":DPER==="all"?"Acumulado de la temporada":"Acumulado del mes"}: ${fmt(z[2])} mm${z[3]!=null?" · normal a esa fecha: "+fmt(z[3])+" mm":""}${z[5]!=null?"<br>1997-98 a esa fecha: "+fmt(z[5])+" mm":""}`;
+      s += `<rect x="${L+bw*i}" y="${T}" width="${bw}" height="${H-T-B}" fill="transparent" data-tip="${esc(t)}"/>`;
+    });
+    const ln = (j, st) => { let p=""; for (let i=1;i<n;i++) if ((DPER==="30" || dd(r[i])[0]!==1) && r[i][j]!=null && r[i-1][j]!=null) p += `<line x1="${x(i-1)}" y1="${y(r[i-1][j])}" x2="${x(i)}" y2="${y(r[i][j])}" ${st}/>`; return p; };
+    const f0 = r.findIndex(z => z[4]);
+    if (f0>0) s += `<rect x="${L+bw*f0}" y="${T}" width="${bw*(n-f0)}" height="${y(0)-T}" fill="var(--line)" opacity=".2"/><text x="${L+bw*f0+3}" y="${T+8}">por transcurrir</text>`;
+    s += ln(3, 'stroke="#9aa0a6" stroke-width="2" stroke-dasharray="4 3"') + ln(5, `stroke="${b.color}" stroke-width="1.8" stroke-dasharray="1.5 3" stroke-linecap="round"`) + ln(2, `stroke="${b.color}" stroke-width="2.2" stroke-linecap="round"`);
+    const ticks = n<=31 ? [0, Math.round((n-1)/3), Math.round(2*(n-1)/3), n-1] : [0, n-1];
+    ticks.forEach(i => { const [d,m] = dd(r[i]); s += `<text x="${x(i)}" y="${H-5}" text-anchor="${i===0?"start":i===n-1?"end":"middle"}">${d} ${MESL[m]}</text>`; });
+    const l = r.filter(z => !z[4]).pop(), [ld,lm] = dd(l), fin = r[n-1][4] ? r[n-1][3] : null;
+    return `<div class="sm"><p><b>${b.station}${b.normal_far?"**":""}</b> <span>· ${DPER==="30" ? "últimos 30 días al "+ld+" "+MESL[lm] : DPER==="all" ? "temporada al "+ld+" "+MESL[lm] : MESL[lm]+(DPER==="mes" && !r[n-1][4] ? " completo" : " al "+ld)}: ${fmt(l[2])} mm${l[3]!=null?" (normal "+fmt(l[3])+" mm)":" (sin normal)"}${fin!=null?" · normal del mes completo: "+fmt(fin)+" mm":""} · máx. ${num(top,0)} mm</span></p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(b.station)}: lluvia diaria">${s}</svg></div>`;
+  }).join("");
+  const ms = [...new Set(SB[0].daily.map(z => z[0].slice(0,7)))], sel = document.getElementById("dmon");
+  if (!sel.options.length) sel.innerHTML = ms.map(k => `<option value="${k}">${MESL[+k.slice(5)-1]} ${k.slice(0,4)}</option>`).join("");
+  sel.value = DMON || ms[ms.length-1];
+  sel.onchange = () => { DMON = sel.value; DPER = "mes"; drawDaily(); };
+  document.querySelectorAll('input[name="dper"]').forEach(c => { c.checked = c.value===DPER; c.onchange = () => { DPER = c.value; drawDaily(); }; });
+  document.getElementById("dsame").checked = DSAME;
+  document.getElementById("dsame").onchange = e => { DSAME = e.target.checked; drawDaily(); };
+}
+function drawSummary(){
+  xTable();
+  smallMultiples();
+}
+const td0 = new Date(D.today+"T12:00:00");
+document.getElementById("cut").innerHTML = `Día de corte: <b>${fdate(D.today)}</b> · el mes en curso (*) suma del 1 al ${td0.getDate()} de ${MES[td0.getMonth()]}`;
+document.getElementById("sub").textContent = `Temporada = setiembre a julio; 1982-83 y 1997-98 fueron episodios El Niño fuertes. Actualizado al ${fdate(D.generated)}, ${fhora(D.generated)}`;
+document.getElementById("dashnote").textContent = `Borde punteado = cobertura menor a ${pct(D.min_complete)} de los días`;
+document.getElementById("foot").innerHTML = [
+  "Meses sin dato aparecen como “—”, nunca como cero. Meses futuros de 2026-27 quedan vacíos.",
+  "El múltiplo compara el mes en curso contra la normal de la misma ventana de días (no contra el mes completo).",
+  "Aeropuertos: Ogimet (partes SYNOP) y NOAA GHCN-Daily son fuentes de contraste, no SENAMHI.",
+  "Pase el cursor sobre cada celda para ver fuente, días con dato y período. Detalle completo en la pestaña Metodología."
+].map(x=>`<li>${x}</li>`).join("");
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => render(b.dataset.net));
+render("resumen");
+</script>
+</body>
+</html>
