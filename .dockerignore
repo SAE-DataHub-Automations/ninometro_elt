@@ -1,6 +1,6 @@
 # solo entra a la imagen lo que copia el Dockerfile
 *
-!requirements.txt
+!requirements-etl.txt
 !main.py
 !config.yml
 !ninometro/

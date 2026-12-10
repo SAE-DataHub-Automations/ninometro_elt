@@ -1,9 +1,10 @@
 .env
 .env.*
-!.env.example
 .venv/
 *.log
 salida/
 raw/
 scripts/
 Dockerfile
+.dockerignore
+requirements-etl.txt

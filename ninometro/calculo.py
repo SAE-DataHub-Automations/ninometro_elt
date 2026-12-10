@@ -19,14 +19,12 @@ from datetime import date
 import numpy as np
 import pandas as pd
 
-MIN_COMPLETE = 80.0  # bajado de 90 a 80 el 2026-12-03 (decisión de la usuaria; Talara oct-nov 2026)
-NORMAL_PERIOD = (1991, 2020)
+from .reglas import MIN_COMPLETE, MONTH_LBL, MONTHS, NORMAL_PERIOD  # noqa: E402  (constantes compartidas con api/datos.py)
+
 MIN_NORMAL_YEARS = 20
 MIN_NORMAL_YEARS_FEN = 18  # sin años FEN algunos meses no llegan a 20; se acepta 18 y se marca (decisión 2026-10-29)
 FEN_YEARS = {1992, 1998, 2017}  # años con Niño costero que se excluyen de la normal (decisión del usuario 2026-10-29)
 NORMAL_MIN_COMPLETE = 80.0  # para la normal basta 80 % de días por mes (decisión 2026-10-28, ver registro)
-MONTHS = [9, 10, 11, 12, 1, 2, 3, 4, 5, 6, 7]
-MONTH_LBL = ["Sep", "Oct", "Nov", "Dic", "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul"]
 # Exclusiones manuales declaradas (todas las fuentes de la estación). Quedan como faltante, no como cero.
 MANUAL_EXCLUDE = {
     ("84452", date(2010, 10, 20)): "Chiclayo 60 mm: sube la normal de oct de ~1,2 a 4,2 mm; mismo parte en Ogimet y "

@@ -2,6 +2,7 @@
 
   python main.py              corrida diaria: descarga, recalcula y actualiza las 5 tablas clima_lluvia_* (modo scheduler)
   python main.py --ensayo     igual, pero deshace la escritura al final (el SQL no cambia)
+  python main.py --completo   (con o sin --ensayo) revisa también las temporadas 1982-83 y 1997-98
   python main.py --preview    descarga y recalcula; escribe CSV en salida/ sin escribir en el SQL
   python main.py estado       filas y último periodo de cada tabla en datasae
   python main.py descarga     solo prueba las descargas (no lee ni escribe el SQL)
@@ -44,7 +45,7 @@ def descargar(hoy) -> tuple[list[dict], list[str]]:
     return filas, errores
 
 
-def corrida(modo: str) -> int:
+def corrida(modo: str, completo: bool = False) -> int:
     from ninometro import carga, estado, export
     from ninometro.db import get_engine
     from ninometro.error_manager import send_email, send_email_success
@@ -66,10 +67,7 @@ def corrida(modo: str) -> int:
                 v.to_csv(out / f"{k}.csv", index=False, encoding="utf-8-sig")
             log.info("CSV escritos en %s (el SQL no se tocó)", out)
         else:
-            carga.cargar(engine, tablas, hoy, ensayo=(modo == "ensayo"))
-            if modo == "diaria":  # el SQL ya tiene lo nuevo: Vercel vuelve a armar el tablero desde ahí
-                from ninometro.publicar import desplegar
-                desplegar()
+            carga.cargar(engine, tablas, hoy, ensayo=(modo == "ensayo"), completo=completo)
     except Exception as e:
         log.exception("=== FIN ERROR | no se guardó nada en el SQL ===")
         if avisar:
@@ -112,10 +110,12 @@ def solo_descarga() -> int:
 
 def main() -> int:
     args = sys.argv[1:]
+    completo = "--completo" in args  # revisa también 1982-83 y 1997-98 (una sola vez, tras agregar una columna)
+    args = [a for a in args if a != "--completo"]
     if not args:
-        return corrida("diaria")
+        return corrida("diaria", completo)
     if args[0] in ("--ensayo", "--preview"):
-        return corrida(args[0][2:])
+        return corrida(args[0][2:], completo)
     if args[0] == "estado":
         return estado_sql()
     if args[0] == "descarga":

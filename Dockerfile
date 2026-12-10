@@ -4,8 +4,8 @@ FROM python:3.12-slim
 ENV PYTHONUNBUFFERED=1 PROFILE=production TZ=America/Lima
 
 WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements-etl.txt .
+RUN pip install --no-cache-dir -r requirements-etl.txt
 
 COPY main.py config.yml ./
 COPY ninometro/ ./ninometro/

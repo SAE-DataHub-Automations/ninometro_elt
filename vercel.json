@@ -1,7 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "python3 -m pip install -r requirements.txt",
-  "buildCommand": "python3 -m dashboard.build_dashboard",
-  "outputDirectory": "output"
+  "installCommand": "echo 'la pagina no necesita dependencias; la funcion usa requirements.txt'",
+  "buildCommand": "python3 dashboard/pagina.py",
+  "outputDirectory": "output",
+  "functions": {
+    "api/datos.py": { "maxDuration": 30, "includeFiles": "reportes_diarios/**" }
+  }
 }

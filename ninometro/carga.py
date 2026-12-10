@@ -31,13 +31,20 @@ def _norm(v):
     return v
 
 
-def cargar(engine, tablas: dict[str, pd.DataFrame], today: date, ensayo: bool = False) -> dict[str, dict]:
-    desde = config.inicio_temporada(today)
+def cargar(engine, tablas: dict[str, pd.DataFrame], today: date, ensayo: bool = False, completo: bool = False) -> dict[str, dict]:
+    """completo=True revisa también 1982-83 y 1997-98 (para cargar una columna o un texto nuevo una sola vez)."""
+    desde = date(1900, 1, 1) if completo else config.inicio_temporada(today)
     resumen = {}
     cx = engine.raw_connection()
     try:
         cur = cx.cursor()
         for name, df in tablas.items():
+            cur.execute("select column_name from information_schema.columns where table_name = %s", (name,))
+            en_sql = {r[0] for r in cur.fetchall()}
+            faltan = [c for c in df.columns if c not in en_sql]
+            if faltan:  # p. ej. una columna nueva que todavía no se creó en datasae: se carga lo demás
+                log.warning("%s: columnas que no existen en el SQL y no se cargan: %s", name, ", ".join(faltan))
+                df = df.drop(columns=faltan)
             keys, cols = config.KEYS[name], list(df.columns)
             df = df.astype(object).where(df.notna(), None)  # tipos nativos: np.float64 rompe el INSERT
             con_periodo = "periodo" in cols
@@ -69,7 +76,7 @@ def cargar(engine, tablas: dict[str, pd.DataFrame], today: date, ensayo: bool = 
             resumen[name] = {"actualizadas": len(cambios), "nuevas": len(nuevas),
                              "sin_cambio": len(df) - len(cambios) - len(nuevas), "sobrantes": sobran}
             log.info("%s: %d actualizadas, %d nuevas, %d sin cambio%s%s", name, len(cambios), len(nuevas),
-                     len(df) - len(cambios) - len(nuevas), f" (desde {desde})" if con_periodo else "",
+                     len(df) - len(cambios) - len(nuevas), f" (desde {desde})" if con_periodo and not completo else (" (todas las temporadas)" if con_periodo else ""),
                      f"; AVISO: {sobran} filas en el SQL que ya no vienen en el export (pedir su borrado)" if sobran else "")
         cur.execute("update meta_tablas set fecha_ultima_actualizacion = current_date where nombre_tabla = any(%s)",
                     (list(tablas),))

@@ -11,24 +11,8 @@ from datetime import date
 import pandas as pd
 
 from . import calculo as N
-from . import config
-
-
-def _series(con) -> list[dict]:
-    blocks = [dict(b) for b in config.SERIES]
-    for b in blocks:
-        if b["network"] == "aeropuerto" and b.get("hist_source") == "noaa_ghcnd":
-            w = b["cur_id"]
-            b["own_normal_parts"] = [("noaa_ghcnd", w, 1981, 2000), ("ogimet_synop", w, 2001, 2025)]
-            b["own_normal_label"] = "del mismo aeropuerto: NOAA GHCN-Daily 1991-2000 + partes SYNOP (Ogimet) 2001-2020"
-        sid = b.pop("normal_id", None)
-        if sid:
-            name, lat, lon = con.execute("select station_name, latitude, longitude from stations "
-                                         "where source='senamhi_historico' and station_id=?", [sid]).fetchone()
-            d = round(N.km(config.AIRPORT_XY[b["cur_id"]], (lat, lon)), 1)
-            b.update(normal_source="senamhi_historico", normal_id=sid, normal_far=d > config.MAX_NORMAL_KM,
-                     normal_label=f"SENAMHI {name.title()} ({sid}), a {d} km")
-    return blocks
+from . import config, series
+from .reglas import FUENTE_NORMAL_PROPIA, NORMAL_MISMA_ESTACION
 
 
 def _normal_df(con, b):
@@ -46,18 +30,19 @@ def build(con, today: date) -> dict[str, pd.DataFrame]:
     y0 = config.inicio_temporada(today).year
     seasons = config.TEMPORADAS_HIST + [(y0, y0 + 1)]
     fic, men, nd, dia = [], [], [], []
-    for b in _series(con):
+    for b in series.preparar(con):  # mismos textos que el tablero (etiqueta de la normal, nota)
         blk = N.tidy(N.block(con, b, today))
         own = blk["normal_own"]
         fic.append({"estacion_ninometro": b["name"], "pais": b.get("country", "Perú"),
-                    "red": "senamhi" if b["cur_source"] == "senamhi_monitor" else b["network"],  # Chimbote: fuente SENAMHI
+                    "red": b["network"],  # grilla del tablero: Chimbote · Buena Vista va con los aeropuertos
                     "hist_fuente": b.get("hist_source"), "hist_id": b.get("hist_id"),
                     "actual_fuente": b["cur_source"], "actual_id": b["cur_id"],
-                    "normal_fuente": "noaa_ghcnd+ogimet_synop" if own else b.get("normal_source") or b.get("hist_source"),
+                    "normal_fuente": FUENTE_NORMAL_PROPIA if own else b.get("normal_source") or b.get("hist_source"),
                     "normal_id": b["cur_id"] if own else b.get("normal_id") or b.get("hist_id"),
-                    "normal_descripcion": blk["normal_label"] or ("de la misma estación (cálculo propio)" if b.get("hist_source") else None),
+                    "normal_descripcion": blk["normal_label"] or (NORMAL_MISMA_ESTACION if b.get("hist_source") else None),
                     "normal_lejana": bool(blk["normal_far"]),
-                    "nota": N.tidy({**blk, "note": b.get("note", "")})["note"] or None, "ultimo_dato": blk["last_data"]})
+                    "nota": blk["note"] or None,  # texto final del tablero (nota fija + normal lejana + meses sin múltiplo)
+                    "ultimo_dato": blk["last_data"]})
         for r in blk["rows"]:
             ya = int(r["label"][:4])
             for i, (m, c) in enumerate(zip(N.MONTHS, r["cells"])):
