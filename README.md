@@ -3,7 +3,7 @@
 Proyecto completo del **Niñómetro** (lluvia en estaciones de la costa frente a su normal y a los Niños de 1982-83 y 1997-98):
 
 1. **ETL** (`main.py`): descarga la lluvia de SENAMHI y de los aeropuertos (Ogimet), aplica las reglas del Niñómetro y actualiza 5 tablas en **datasae** (PostgreSQL en AWS RDS). Corre en una laptop en Perú.
-2. **Tablero** (`dashboard/` + `api/`): página en **Vercel** (https://monitor-sae-fen.vercel.app) que, al abrirse, pide los datos a la función `/api/datos`. Esa función lee de datasae las tablas que calcula el ETL y arma el JSON del tablero **copiando valores, sin recalcular**. Vercel guarda la respuesta 1 hora en caché.
+2. **Tablero** (`dashboard/` + `api/`): página en **Vercel** (https://monitor-sae-fen-sigma.vercel.app, proyecto `monitor-sae-fen` del equipo *SAE DataHub's projects*) que, al abrirse, pide los datos a la función `/api/datos`. Esa función lee de datasae las tablas que calcula el ETL y arma el JSON del tablero **copiando valores, sin recalcular**. Vercel guarda la respuesta 1 hora en caché.
 
 Responsable de los datos: Milagros Santa María.
 
@@ -142,8 +142,10 @@ La imagen trae `PROFILE=production` (logs a stdout) y la hora de Lima.
 
 ### Configuración en Vercel (una sola vez)
 
-1. *Add New → Project → Import* el repo de GitHub (o, en el proyecto existente `monitor-sae-fen`: *Settings → Git → Connect*). Vercel toma `vercel.json`: corre `python3 dashboard/pagina.py`, publica `output/` y crea la función `api/datos.py` (instala `requirements.txt`).
-2. *Settings → Environment Variables*: `DATABASE_URL` = conexión a datasae (`postgresql://usuario:clave@host:5432/datasae`), de preferencia con un usuario **de solo lectura** sobre `clima_lluvia_*`.
+Hecho el 2026-12-21 (proyecto `monitor-sae-fen`, equipo *SAE DataHub's projects*, plan Hobby). Para repetirlo:
+
+1. *Add New → Project → Import* el repo de GitHub, con **Application Preset: Other** (no Python: `main.py` es el ETL, no un servidor web; la advertencia "Possible configuration mismatch" es esperable). En el plan Hobby el repo tiene que ser **público** (Vercel no despliega repos privados de una organización de GitHub). Vercel toma `vercel.json`: corre `python3 dashboard/pagina.py`, publica `output/` y crea la función `api/datos.py` (instala `requirements.txt`).
+2. *Settings → Environment Variables*: `DATABASE_URL` = conexión a datasae (`postgresql://usuario:clave@host:5432/datasae`, solo el valor, sin `DATABASE_URL=` ni comillas; los símbolos de la clave codificados igual que en el `.env`), de preferencia con un usuario **de solo lectura** sobre `clima_lluvia_*`. Si se cambia, hay que volver a desplegar (*Deployments → ⋯ → Redeploy*).
 3. Desplegar y abrir el sitio. Cada push al repo (p. ej. un post nuevo) vuelve a desplegar; los datos se actualizan solos cuando el ETL carga el SQL (con hasta 1 h de caché).
 
 ## Ejecución programada del ETL (actual: local, en Windows)
