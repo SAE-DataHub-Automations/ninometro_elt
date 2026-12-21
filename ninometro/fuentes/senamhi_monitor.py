@@ -74,7 +74,7 @@ def _codigos_base(dias: list[tuple[int, date]]) -> dict[str, str]:
         try:
             ac7, _, _ = fetch_layer(n, d, acc7=True)
             return codes_from_ac07d(ac7)
-        except RuntimeError as e:
+        except (RuntimeError, ValueError, KeyError) as e:  # ValueError: respuesta vacía o no JSON (17/18-dic-2026)
             log.warning("acumulado 7 días de la capa %s no disponible: %s", n, e)
     return {}
 
@@ -88,7 +88,7 @@ def _dia(n: int, d: date, estaciones: set[str], base: dict[str, str]) -> list[di
             # el acumulado de 7 días de ese mismo día
             ac7, _, _ = fetch_layer(n, d, acc7=True)
             codes = {**base, **codes_from_ac07d(ac7)}
-    except RuntimeError as e:
+    except (RuntimeError, ValueError, KeyError) as e:  # capa caída o respuesta vacía: solo se pierde ese día
         log.error("capa %s (%s) no disponible: %s", n, d, e)
         return []
     return [r for r in parse_daily(feats, d, ts, url, codes) if r["station_id"] in estaciones]

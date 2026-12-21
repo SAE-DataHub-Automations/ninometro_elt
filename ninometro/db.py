@@ -1,7 +1,8 @@
 """Conexión a datasae (PostgreSQL en AWS RDS) desde la variable de entorno DATABASE_URL."""
 import os
+import time
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 
 from . import config  # noqa: F401  (carga el .env)
 
@@ -17,4 +18,17 @@ def get_engine():
     # AWS RDS exige SSL: se agrega si no está en la URL
     if "sslmode=" not in db_url:
         db_url += ("&" if "?" in db_url else "?") + "sslmode=require"
-    return create_engine(db_url, pool_pre_ping=True)
+    engine = create_engine(db_url, pool_pre_ping=True)
+
+    @event.listens_for(engine, "do_connect")
+    def _reintentar(dialect, conn_rec, cargs, cparams):
+        """Cortes breves de RDS ("server closed the connection unexpectedly", 21-dic-2026): 3 intentos."""
+        for i in range(3):
+            try:
+                return dialect.connect(*cargs, **cparams)
+            except dialect.loaded_dbapi.OperationalError:
+                if i == 2:
+                    raise
+                time.sleep(15 * (i + 1))
+
+    return engine
