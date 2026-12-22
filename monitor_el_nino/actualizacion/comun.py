@@ -191,7 +191,8 @@ class PowerBIPublico:
         r.raise_for_status()
         filas, completo = parse_dsr(r.json())
         if not completo:
-            LOG.warning("Power BI devolvió un resultado incompleto (sube 'maximo' o parte la consulta)")
+            # se detiene antes de guardar(): si no, se borraría la ventana y quedaría a medias
+            raise RuntimeError("Power BI devolvió un resultado incompleto; no se guardó nada (sube 'maximo' o parte la consulta)")
         return pd.DataFrame(filas)
 
 
