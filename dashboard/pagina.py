@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from dashboard.ajustes import MOSTRAR_MONITOREO  # noqa: E402
+from monitor_el_nino.diseno.seccion import insertar  # noqa: E402
 
 INICIO = "const D = /*__DATA__*/null;"
 FIN = 'render("resumen");\n</script>'
@@ -34,6 +35,7 @@ def generar() -> Path:
     html = html.replace(INICIO, CARGA).replace(FIN, CIERRE)
     if not MOSTRAR_MONITOREO:
         html = html.replace('<button data-net="reporte" aria-pressed="false">Monitoreo de medios</button>', "")
+    html = insertar(html)  # "Otros indicadores", debajo de "Veces la normal"; pide sus cifras a /api/monitor
     out = ROOT / "output" / "index.html"
     out.parent.mkdir(exist_ok=True)
     out.write_text(html, encoding="utf-8")

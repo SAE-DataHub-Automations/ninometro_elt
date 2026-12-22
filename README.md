@@ -74,6 +74,8 @@ dashboard/
 ├── build_dashboard.py       # versión con datos incrustados, recalculada desde el histórico (referencia y pruebas)
 └── templates/ninometro.html # plantilla del tablero
 api/datos.py                 # función de Vercel: GET /api/datos -> JSON del tablero
+api/monitor.py               # función de Vercel: GET /api/monitor -> cifras de "Otros indicadores"
+monitor_el_nino/             # dengue, UCI, vías y precios: descargas, cálculos y sección web (ver su README)
 reportes_diarios/            # monitoreo de medios (oculto hoy: MOSTRAR_MONITOREO = False)
 vercel.json                  # build de la página, carpeta output/ y la función api/datos.py
 scripts/verificar_tablero.py # compara /api/datos con el recalculado (debe salir IDÉNTICO)
@@ -145,7 +147,7 @@ La imagen trae `PROFILE=production` (logs a stdout) y la hora de Lima.
 Hecho el 2026-12-21 (proyecto `monitor-sae-fen`, equipo *SAE DataHub's projects*, plan Hobby). Para repetirlo:
 
 1. *Add New → Project → Import* el repo de GitHub, con **Application Preset: Other** (no Python: `main.py` es el ETL, no un servidor web; la advertencia "Possible configuration mismatch" es esperable). En el plan Hobby el repo tiene que ser **público** (Vercel no despliega repos privados de una organización de GitHub). Vercel toma `vercel.json`: corre `python3 dashboard/pagina.py`, publica `output/` y crea la función `api/datos.py` (instala `requirements.txt`).
-2. *Settings → Environment Variables*: `DATABASE_URL` = conexión a datasae (`postgresql://usuario:clave@host:5432/datasae`, solo el valor, sin `DATABASE_URL=` ni comillas; los símbolos de la clave codificados igual que en el `.env`), de preferencia con un usuario **de solo lectura** sobre `clima_lluvia_*`. Si se cambia, hay que volver a desplegar (*Deployments → ⋯ → Redeploy*).
+2. *Settings → Environment Variables*: `DATABASE_URL` = conexión a datasae (`postgresql://usuario:clave@host:5432/datasae`, solo el valor, sin `DATABASE_URL=` ni comillas; los símbolos de la clave codificados igual que en el `.env`), de preferencia con un usuario **de solo lectura** sobre `clima_lluvia_*` y `monitor_el_nino_resultados_diario`. Si se cambia, hay que volver a desplegar (*Deployments → ⋯ → Redeploy*).
 3. Desplegar y abrir el sitio. Cada push al repo (p. ej. un post nuevo) vuelve a desplegar; los datos se actualizan solos cuando el ETL carga el SQL (con hasta 1 h de caché).
 
 ## Ejecución programada del ETL (actual: local, en Windows)
