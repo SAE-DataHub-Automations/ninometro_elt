@@ -110,6 +110,34 @@ def guardar(df: pd.DataFrame, tabla: str, llave: list[str], borrar: tuple[str, d
     return len(df)
 
 
+# ---------------------------------------------------------------- historia (primera carga)
+# tabla -> (columna de tiempo, primera fecha más reciente que se acepta; None = basta con que tenga filas).
+# Los cálculos comparan con hace un año y los gráficos de vías empiezan en 2023: con solo los días recientes saldrían mal.
+_HACE_UN_ANIO = dt.timedelta(days=400)
+TABLAS_HISTORIA = {
+    "vias_emergencias_diario": ("fecha_inicio", dt.date(2023, 1, 31)),
+    "camas_dengue_diresa_diario": ("fecha", _HACE_UN_ANIO),
+    "pescado_mayorista_diario": ("fecha", _HACE_UN_ANIO),
+    "sisap_mayorista_diario": ("fecha", _HACE_UN_ANIO),
+    "sisap_procedencia_mes": ("anio * 100 + mes", None),
+    "dengue_sala_cdc_semanal": ("fecha_corte", None),
+}
+
+
+def tablas_sin_historia() -> list[str]:
+    """Tablas vacías o que solo tienen los días recientes: les falta la primera carga (primera_carga.py)."""
+    from sqlalchemy import text
+    faltan = []
+    with _engine().connect() as con:
+        for tabla, (col, limite) in TABLAS_HISTORIA.items():
+            primera = con.execute(text(f'SELECT min({col}) FROM "{tabla}"')).scalar()
+            if isinstance(limite, dt.timedelta):
+                limite = dt.date.today() - limite
+            if primera is None or (limite and primera > limite):
+                faltan.append(tabla)
+    return faltan
+
+
 # ---------------------------------------------------------------- Power BI público (publish to web)
 class PowerBIPublico:
     """Cliente mínimo para informes de Power BI publicados en la web (app.powerbi.com/view?r=...).
@@ -237,15 +265,24 @@ def scripts_sisap() -> Path:
     return ruta
 
 
+def carpeta_historia_sisap() -> Path:
+    """Carpeta con los dos parquet del Monitor SISAP: la Data\\ vecina a sus scripts o, si no, la de la carpeta compartida."""
+    scripts_sisap()
+    import sisap_db as DB
+    for carpeta in (Path(DB.carpeta_datos()), POR_DEFECTO.parent / "Data"):
+        if all((carpeta / f).exists() for f in ("sisap_diario.parquet", "sisap_procedencia.parquet")):
+            return carpeta
+    raise RuntimeError(f"No encuentro la historia del SISAP (sisap_diario.parquet y sisap_procedencia.parquet) en {POR_DEFECTO.parent / 'Data'}. "
+                       "Sincroniza esa carpeta o pon en la variable SISAP_SCRIPTS la ruta de Monitor SISAP\\Scripts.")
+
+
 def carga_inicial_sisap(tabla: str) -> int:
     """Primera carga de UNA tabla desde el parquet del Monitor SISAP (su función sube las dos; aquí se deja pasar solo la pedida)."""
-    scripts_sisap()
+    carpeta = carpeta_historia_sisap()
     import sisap_db as DB
     guardar_db = DB.guardar
     DB.guardar = lambda df, t, *a, **k: guardar_db(df, t, *a, **k) if t == tabla else 0
     try:
-        propia = Path(DB.carpeta_datos())   # la historia (parquet) solo está en la carpeta compartida
-        carpeta = propia if (propia / "sisap_diario.parquet").exists() else POR_DEFECTO.parent / "Data"
         total = DB.cargar_desde_parquet(str(carpeta), log=LOG.info)
     finally:
         DB.guardar = guardar_db

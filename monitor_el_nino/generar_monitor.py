@@ -8,6 +8,8 @@
 Avisos: si una descarga falla o una fuente está atrasada (MAX_ATRASO), las cifras se guardan igual y el programa termina con código 1
 y la lista de problemas. Si la base no responde o falla el armado, se detiene y el dashboard sigue mostrando el último día bueno.
 
+Antes de la primera corrida hay que cargar la historia (primera_carga.py); con --descargar, si falta, se detiene y lo dice.
+
 Uso:  python generar_monitor.py [aaaa-mm-dd] [--descargar] [--vista-previa]
 """
 from __future__ import annotations
@@ -43,9 +45,20 @@ def atrasos(S: dict, corte: dt.date) -> list[str]:
 PROBLEMAS: list[str] = []   # descargas que fallaron y fuentes atrasadas; con alguno, el programa termina con código 1
 
 
+def exigir_historia() -> None:
+    """Sin la historia, las descargas dejarían solo los días recientes y las comparaciones saldrían mal."""
+    if "1" in (os.environ.get("MONITOR_FEN_CSV"), os.environ.get("MONITOR_FEN_DRY")):
+        return
+    from comun import tablas_sin_historia
+    if faltan := tablas_sin_historia():
+        sys.exit("No se descargó nada: falta la historia de " + ", ".join(faltan)
+                 + ".\nCorre primero: python monitor_el_nino/primera_carga.py")
+
+
 def main(corte: dt.date, descargar=False, vista=False) -> None:
     if descargar:
         import actualizar_todo
+        exigir_historia()
         PROBLEMAS.extend(f"descarga de {x}" for x in actualizar_todo.correr())
     import calcular_semana
     import monitor_el_nino_resultados_diario
