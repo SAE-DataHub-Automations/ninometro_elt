@@ -1,0 +1,211 @@
+<!-- SAE | Monitor El Niño: sección para el dashboard. Va dentro de #resumen, debajo de "Veces la normal".
+     Usa los colores y tarjetas de la página (.chart, --ink, --line…). Todo su CSS está bajo .mfen para no afectar al resto.
+     Las cifras llegan ya calculadas; aquí no se calcula nada. -->
+<style>
+.mfen{--r:#c74646;--a:#216686;--g:#8d8d8d;--up:#b42b2b;--dn:#216686;--bad:#f6d5d5;--badt:#8f1f1f;--mid:#fbe5c0;--midt:#7a4a00;--ok:#d9ead3;--okt:#2c6120;--land:#f1f1ef;--land2:#dcdcd8;--edge:#bdbdb8;margin-top:14px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .mfen{--r:#e57373;--a:#6db3d1;--g:#a3a3a3;--up:#ef8a8a;--dn:#7fc0dc;--bad:#5a2626;--badt:#ffd2d2;--mid:#54401a;--midt:#ffe2ac;--ok:#274a20;--okt:#cdeec3;--land:#2c2c2a;--land2:#454542;--edge:#5d5d58}}
+.mfen .g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.mfen .g2>.chart{margin:0;min-width:0}
+@media (max-width:860px){.mfen .g2{grid-template-columns:1fr}}
+.mfen .otros{font-size:18px;margin:26px 0 10px}
+.mfen summary{cursor:pointer}
+.mfen.espera>*{display:none!important}.mfen.espera::before{content:"Cargando otros indicadores…";color:var(--muted);font-size:13px}
+.mfen.error::before{content:"No se pudieron cargar los otros indicadores. Intente de nuevo en unos minutos."}
+.mfen .src{color:var(--muted);font-size:11.5px;margin:8px 0 0}
+.mfen .key{font-size:14px;margin:4px 0 6px}.mfen .key b{font-size:18px}
+.mfen .lg{display:flex;flex-wrap:wrap;gap:4px 6px;margin:0 0 4px}
+.mfen .lg button{display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;background:none;color:var(--ink2);font:inherit;font-size:12.5px;padding:3px 7px;border-radius:12px;cursor:pointer}
+.mfen .lg button:hover{border-color:var(--line)}.mfen .lg button[aria-pressed="false"]{opacity:.4;text-decoration:line-through}
+.mfen .lg svg{width:22px;height:8px;flex:none}
+.mfen .esc{margin-left:12px;white-space:nowrap}.mfen .esc input{vertical-align:-2px;margin:0 3px 0 0}.mfen .esc:has(:disabled){opacity:.5}
+.mfen select{font:inherit;font-size:13px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:3px 6px}
+.mfen .plot{position:relative;touch-action:pan-y}
+.mfen .tw{overflow-x:auto}
+.mfen table{min-width:0;table-layout:auto;border-collapse:collapse;border-spacing:0;font-size:13px}
+.mfen th,.mfen td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right}
+.mfen th{vertical-align:bottom;line-height:1.3}.mfen th:first-child,.mfen td:first-child{text-align:left}
+.mfen td:first-child{font-weight:600}.mfen tr.tot td{font-weight:700;border-top:1.5px solid var(--ink2)}
+.mfen tr.pick{cursor:pointer}.mfen tr.pick:hover td,.mfen tr.on td{background:var(--s0)}
+.mfen th.grp{text-align:center;border-bottom:0;padding-bottom:0}.mfen .yr{display:block;font-size:16px;font-weight:700;color:var(--ink)}.mfen #mf-dt thead tr+tr th{text-align:right}
+.mfen .uci{display:inline-block;min-width:52px;text-align:center;border-radius:4px;padding:1px 6px;font-weight:600}
+.mfen .up{color:var(--up);font-weight:600}.mfen .dn{color:var(--dn);font-weight:600}
+.mfen .mapa{display:grid;grid-template-columns:minmax(150px,1.1fr) 1fr;gap:12px;align-items:start}
+.mfen .mapa svg{max-height:370px}
+@media (max-width:420px){.mfen .mapa{grid-template-columns:1fr}}
+.mfen .cond span{display:flex;align-items:center;gap:7px;font-size:13px;margin:0 0 4px}.mfen .cond i{width:10px;height:10px;border-radius:50%;flex:none}
+.mfen .mapa table{margin-top:8px}.mfen .mapa td,.mfen .mapa th{padding:4px 6px}
+.mfen .dep{fill:var(--land);stroke:var(--edge);stroke-width:.6}.mfen .dep.has{fill:var(--land2)}.mfen .dep.hov{stroke:var(--ink);stroke-width:1.4}
+.mfen td.bars{width:44%;min-width:260px;padding:4px 0 4px 8px}.mfen .bars svg{height:20px}
+.mfen .chart .bars text{font-size:10.5px}
+.mfen .pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:0 22px}
+@media (max-width:640px){.mfen th,.mfen td{padding:6px 4px}.mfen table{font-size:12.5px}.mfen .uci{min-width:44px;padding:1px 3px}.mfen #mf-dt th{white-space:normal}.mfen .pg table+table thead{display:none}}
+.mf-tip{position:fixed;z-index:30;pointer-events:none;display:none;background:var(--ink);color:var(--bg);padding:7px 10px;border-radius:6px;font-size:12px;line-height:1.45;max-width:270px}
+.mf-tip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+</style>
+<div class="mfen espera" id="mfen">
+  <h2 class="otros">Otros indicadores</h2>
+  <div class="g2">
+    <div class="chart"><h2>Casos de dengue semanales</h2><p class="csub" id="mf-ds"></p>
+      <label class="csub">Región: <select id="mf-dreg"></select></label>
+      <label class="csub esc" id="mf-desl"><input type="checkbox" id="mf-desc"> Misma escala para todas las regiones</label>
+      <p class="key" id="mf-dk"></p><div class="lg" id="mf-dl"></div><div class="plot" id="mf-dg"></div><p class="src" id="mf-df"></p></div>
+    <div class="chart"><h2>Casos de dengue y ocupación de camas UCI</h2><p class="csub">Seleccione una región para verla en el gráfico.</p>
+      <div class="tw"><table id="mf-dt"></table></div>
+      <p class="src">Ocupación UCI: por todas las causas, no solo dengue; solo Minsa y gobiernos regionales. Ámbar: 80% a menos de 90%. Rojo: 90% o más.<span id="mf-sd"></span></p>
+      <p class="src">Fuente: CDC-Minsa; Minsa-DGOS.</p></div>
+  </div>
+  <div class="g2">
+    <div class="chart"><h2>Reportes de vías afectadas</h2><p class="csub">Emergencias nuevas por semana, sin prevención ni disturbios sociales</p>
+      <p class="key" id="mf-vk"></p><div class="lg" id="mf-vl"></div><div class="plot" id="mf-vg"></div>
+      <p class="src">Fuente: Provías Nacional, Visor de Emergencias Viales.</p></div>
+    <div class="chart"><h2>Mapa de emergencias viales nuevas</h2><p class="csub" id="mf-ms"></p>
+      <div class="mapa"><div id="mf-map"></div><div><div class="cond" id="mf-mc"></div><table id="mf-mt"></table></div></div>
+      <p class="src" id="mf-mf"></p></div>
+  </div>
+  <div class="chart"><h2>Canasta de platos típicos</h2><p class="csub" id="mf-ps"></p><div class="tw"><table id="mf-pt"></table></div>
+    <details class="src"><summary>Qué incluye el costo</summary>Precios mayoristas de Lima. Solo insumos con precio semanal: sin mayonesa, pan, queso, culantro, pimiento, pasas, vino, vainilla ni condimentos; ajo solo en estofado, tallarines y lentejas. Pescado: perico (mercados de Ventanilla y Villa María del Triunfo).</details>
+    <p class="src">Fuente: Midagri (SISAP); PRODUCE; Nicolini, ¿Qué cocinaré hoy?</p></div>
+  <div class="chart"><h2>Precio mayorista por producto</h2><p class="csub" id="mf-qs"></p>
+    <label class="csub">Ordenar por: <select id="mf-qo"></select></label><div class="pg" id="mf-qt"></div>
+    <p class="src">Precios ponderados por volumen. Rojo: sube; azul: baja. Perico y pota: mercados de Ventanilla y Villa María del Triunfo. Fuente: Midagri (SISAP); PRODUCE.</p></div>
+</div>
+<script>
+(async function(){
+"use strict";
+// publicada: pide las cifras a /api/monitor (última fila de monitor_el_nino_resultados). Vista previa: van aquí mismo.
+const M = /*__MONITOR__*/null || await fetch("/api/monitor").then(r => { if (!r.ok) throw new Error("HTTP "+r.status); return r.json(); });
+document.getElementById("mfen").classList.remove("espera");   // antes de dibujar: los gráficos miden su ancho
+const MAPA = /*__MAPA__*/null;
+const $ = id => document.getElementById("mf-"+id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const n0 = v => v==null ? "s/d" : Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+const nd = (v,d) => { if (v==null) return "s/d"; const [a,b] = v.toFixed(d).split("."); return a.replace(/\B(?=(\d{3})+(?!\d))/g," ")+(b?","+b:""); };
+// misma regla que la lámina: un decimal por debajo de 10%, sin decimales desde ahí
+const red = v => Math.abs(v)<10 ? Math.round(v*10)/10 : Math.round(v);
+const pc = v => { if (v==null) return "—"; const r = red(v); return r===0 ? "0,0%" : (r>0?"+":"−")+nd(Math.abs(r), Math.abs(v)<10?1:0)+"%"; };
+const cls = v => v==null || red(v)===0 ? "" : v>0 ? "up" : "dn";
+const MES = ["ene.","feb.","mar.","abr.","may.","jun.","jul.","ago.","set.","oct.","nov.","dic."];
+const fe = s => { const [a,m,d] = s.split("-").map(Number); return `${d} de ${MES[m-1]}`; };
+
+const tip = document.createElement("div"); tip.className = "mf-tip"; document.body.appendChild(tip);
+function show(e, h){ tip.innerHTML = h; tip.style.display = "block";
+  let x = e.clientX+14, y = e.clientY+14;
+  if (x+tip.offsetWidth > innerWidth-8) x = Math.max(8, e.clientX-tip.offsetWidth-14);
+  if (y+tip.offsetHeight > innerHeight-8) y = Math.max(8, e.clientY-tip.offsetHeight-14);
+  tip.style.left = x+"px"; tip.style.top = y+"px"; }
+const hide = () => { tip.style.display = "none"; };
+addEventListener("scroll", hide, {passive:true});
+
+function eje(mx){ const p = Math.pow(10, Math.floor(Math.log10(Math.max(mx,1)/4))); const u = [1,2,2.5,5,10].map(k=>k*p).find(k => k>=1 && k%1===0 && k*5>=mx) || 10*p; return [Math.max(Math.ceil(mx/u),1)*u, u]; }
+// Gráfico de líneas: actual (gruesa), año anterior (gris) y 2023 (punteada). off = series ocultas desde la leyenda.
+function lineas(id, s, off, titulo, pico, aria, tope){   // tope: máximo fijo del eje (misma escala entre regiones)
+  const el = $(id), W = Math.max(300, Math.min(620, el.clientWidth||560)), H = 250, R = 10, T = 18, B = 24, N = 52;
+  const vis = s.filter(x => !off.has(x.k)), mx = tope || Math.max(1, ...vis.flatMap(x => x.v.filter(v => v!=null)));
+  const [top,u] = eje(mx), L = 10+n0(top).length*6.3, X = i => L+(i+.5)*(W-L-R)/N, Y = v => T+(H-T-B)*(1-v/top);
+  let g = "";
+  for (let t=0; t<=top+1e-9; t+=u) g += `<line class="gl" x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${L-5}" y="${Y(t)+3.5}" text-anchor="end">${n0(t)}</text>`;
+  // eje en meses: cada marca es el día 1, ubicado según las fechas reales de las semanas del año en curso
+  // (del 2 al 7 de enero el año en curso aún no tiene una semana completa: se usan las del año anterior)
+  const f0 = s.map(x => x.f[0]).find(Boolean), anio = +f0.slice(0,4), ini = Date.parse(f0)-6*864e5, xm = m => Math.min(W-R, Math.max(L, L+(Date.UTC(anio,m,1)-ini)/6048e5*(W-L-R)/N));
+  [..."EFMAMJJASOND"].forEach((m,i) => { const a = xm(i), b = xm(i+1); g += `<line class="mes" data-m="${i+1}" x1="${a.toFixed(1)}" x2="${a.toFixed(1)}" y1="${H-B}" y2="${H-B+5}" stroke="var(--muted)"/><text x="${((a+b)/2).toFixed(1)}" y="${H-8}" text-anchor="middle">${m}</text>`; });
+  [...vis].reverse().forEach(x => { let d = "", up = false, c = 0, li = 0;
+    const fin = x.prov ? x.v.findLastIndex(v => v!=null) : -1;   // tramo que la fuente aún puede revisar: punteado
+    x.v.forEach((v,i) => { if (v==null) { up = false; return; } if (i===fin && i>0 && x.v[i-1]!=null) { g += `<path class="prov" d="M${X(i-1).toFixed(1)} ${Y(x.v[i-1]).toFixed(1)}L${X(i).toFixed(1)} ${Y(v).toFixed(1)}" fill="none" stroke="${x.c}" stroke-width="${x.w}" stroke-linecap="round" stroke-dasharray="0.1 5"/>`; c++; li = i; return; } d += (up?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1); up = true; c++; li = i; });
+    if (c===1) g += `<circle cx="${X(li)}" cy="${Y(x.v[li])}" r="3" fill="${x.c}"/>`;
+    g += `<path d="${d}" fill="none" stroke="${x.c}" stroke-width="${x.w}" stroke-linejoin="round" ${x.dash?'stroke-dasharray="5 4"':""}/>`; });
+  if (pico) vis.filter(x => x.k!=="anterior").forEach(x => { const m = Math.max(...x.v.filter(v=>v!=null)), i = x.v.indexOf(m); if (!(m>0)) return;
+    const fin = i>40; g += `<text x="${X(i)-(fin?6:0)}" y="${Y(m)-(fin?-3:6)}" text-anchor="${fin?"end":"middle"}" style="fill:${x.c};font-weight:700">${n0(m)}</text>`; });
+  g += `<g class="cur" style="display:none"><line y1="${T}" y2="${H-B}" stroke="var(--ink2)" stroke-dasharray="2 3"/>${vis.map(x=>`<circle r="3.5" fill="${x.c}" stroke="var(--card)"/>`).join("")}</g>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}">${g}</svg>`;
+  const svg = el.firstChild, cur = svg.querySelector(".cur");
+  svg.onpointermove = svg.onpointerdown = e => { const r = svg.getBoundingClientRect(), i = Math.floor(((e.clientX-r.left)*W/r.width-L)/((W-L-R)/N));
+    if (i<0 || i>=N) return svg.onpointerleave();
+    cur.style.display = ""; const ln = cur.querySelector("line"); ln.setAttribute("x1",X(i)); ln.setAttribute("x2",X(i));
+    cur.querySelectorAll("circle").forEach((c,j) => { const v = vis[j].v[i]; c.style.display = v==null ? "none" : ""; if (v!=null) { c.setAttribute("cx",X(i)); c.setAttribute("cy",Y(v)); } });
+    show(e, `<b>${titulo(i)}</b>`+vis.map(x => `<br><i style="background:${x.c}"></i>${esc(x.n)}: <b>${n0(x.v[i])}</b>${x.f && x.f[i] ? ` <span style="opacity:.75">(al ${fe(x.f[i])})</span>` : ""}`).join("")); };
+  svg.onpointerleave = () => { cur.style.display = "none"; hide(); };
+}
+function leyenda(id, s, off, pinta){
+  $(id).innerHTML = s.map(x => `<button type="button" data-k="${x.k}" aria-pressed="${!off.has(x.k)}" title="Mostrar u ocultar"><svg viewBox="0 0 22 8"><line x1="0" x2="22" y1="4" y2="4" stroke="${x.c}" stroke-width="${x.w}" ${x.dash?'stroke-dasharray="5 3"':""}/></svg>${esc(x.n)}</button>`).join("");
+  $(id).querySelectorAll("button").forEach(b => b.onclick = () => { const k = b.dataset.k; if (off.has(k)) off.delete(k); else if (off.size<s.length-1) off.add(k); leyenda(id,s,off,pinta); pinta(); });
+}
+const tres = (d, anio, c1, c3) => [{k:"actual",n:String(anio),c:c1,w:3,v:d.actual},{k:"anterior",n:String(anio-1),c:"var(--g)",w:2,v:d.anterior},{k:"nino",n:"2023",c:c3,w:1.8,dash:1,v:d.nino}];
+const N52 = a => { const o = a.slice(0,52); while (o.length<52) o.push(null); return o; };
+
+// ---- fechas
+const [ya,ma] = M.datos_al.split("-").map(Number);
+// "15 al 21 de dic." -> con año: el de los datos, o el anterior si la semana terminó en diciembre y los datos ya son de enero
+const conAnio = s => { const m = MES.findIndex(x => s.endsWith(x))+1; return `${s} de ${m>ma ? ya-1 : ya}`; };
+
+// ---- dengue
+const D = M.dengue, offD = new Set(); let reg = "Perú";
+$("ds").textContent = `Confirmados y probables por semana; última: semana del ${conAnio(D.semana)}, que aún puede revisarse (tramo punteado)`;
+$("df").textContent = `Fuente: CDC-Minsa, sala situacional (corte ${D.corte}).`;
+$("dreg").innerHTML = ["Perú", ...D.regiones.map(r=>r.region).filter(r=>r!=="Perú")].map(r => `<option>${esc(r)}</option>`).join("");
+const corta = t => { const [a,b] = t.replace(/ de /g," ").replace(/\./g,"").split(" al "); return a+"–"+b; };
+const sem = v => v==null ? "background:var(--line);color:var(--muted)" : v>=90 ? "background:var(--bad);color:var(--badt)" : v>=80 ? "background:var(--mid);color:var(--midt)" : "background:var(--ok);color:var(--okt)";
+// tope común: el mayor valor de las regiones en los tres años; Perú queda fuera porque las aplanaría
+const TOPE = Math.max(...Object.entries(D.series).filter(([r]) => r!=="Perú").flatMap(([,s]) => Object.values(s).flat().filter(v => v!=null)));
+function dengue(){
+  const s = tres(D.series[reg], D.anio, "var(--r)", "var(--a)"), r = D.regiones.find(x => x.region===reg);
+  s.forEach(x => x.f = D.fechas[x.k]); s[0].prov = 1;
+  const pinta = () => lineas("dg", s, offD, i => `Semana ${i+1}`, true, `Casos de dengue por semana, ${reg}`, $("desc").checked && reg!=="Perú" ? TOPE : 0);
+  $("desc").disabled = reg==="Perú"; $("desl").title = reg==="Perú" ? "Elija una región para usar esta opción" : "";
+  $("dk").innerHTML = `<b>${n0(r.actual)}</b> casos en la semana del ${D.semana} (${n0(r.anterior)} en la semana del ${D.semana_anterior} de ${D.anio-1})`;
+  leyenda("dl", s, offD, pinta); pinta(); $("dreg").value = reg;
+  $("dt").innerHTML = `<thead><tr><th rowspan="2">Región</th><th colspan="2" class="grp">Casos nuevos en la semana</th><th rowspan="2">Ocupación UCI<br>al ${D.uci_al}. (%)</th></tr><tr><th><span class="yr">${D.anio}</span>${corta(D.semana)}</th><th><span class="yr">${D.anio-1}</span>${corta(D.semana_anterior)}</th></tr></thead><tbody>`+
+    D.regiones.map(x => `<tr class="pick ${x.region===reg?"on":""} ${x.region==="Perú"?"tot":""}" data-r="${esc(x.region)}" tabindex="0"><td>${esc(x.region)}</td><td>${n0(x.actual)}</td><td style="color:var(--ink2)">${n0(x.anterior)}</td><td><span class="uci" style="${sem(x.uci)}" ${x.uci==null?"":`data-t="<b>${esc(x.region)}</b><br>${n0(x.uci_ocupadas)} de ${n0(x.uci_total)} camas UCI ocupadas"`}>${nd(x.uci,1)}</span></td></tr>`).join("")+"</tbody>";
+  $("dt").querySelectorAll("tr.pick").forEach(tr => { const f = () => { reg = tr.dataset.r; dengue(); }; tr.onclick = f; tr.onkeydown = e => { if (e.key==="Enter" || e.key===" ") { e.preventDefault(); f(); } }; });
+}
+$("desc").onchange = dengue;
+$("dreg").onchange = e => { reg = e.target.value; dengue(); };
+if (D.regiones.some(x => x.uci==null)) $("sd").textContent = " s/d: sin reporte ese día.";
+
+// ---- vías
+const V = M.vias, offV = new Set();
+const pr = k => ({v:N52(V.series[k].map(x=>x.n)), f:N52(V.series[k].map(x=>x.hasta))});
+const sv = tres({actual:pr("actual").v,anterior:pr("anterior").v,nino:pr("nino").v}, V.anio, "var(--a)", "var(--r)");
+sv.forEach(x => x.f = pr(x.k).f);
+$("vk").innerHTML = `<b>${n0(V.n.actual)}</b> emergencias nuevas en la semana del ${conAnio(V.semana)} (${n0(V.n.anio_anterior)} en ${V.comparacion})`;
+function vias(){ const pinta = () => lineas("vg", sv, offV, i => `Semana ${i+1}`, false, "Emergencias viales nuevas por semana"); leyenda("vl", sv, offV, pinta); pinta(); }
+$("ms").textContent = `Iniciadas en la semana del ${conAnio(V.semana)}, red vial nacional`;
+const CO = {"01":["Tránsito ya normal","#2e75b6"],"02":["Tránsito restringido","#f28e2b"],"03":["Interrumpido","#c00000"]};
+$("mc").innerHTML = Object.entries(CO).map(([k,[t,c]]) => `<span><i style="background:${c}"></i>${t} (${V.condicion[k]||0})</span>`).join("");
+$("map").innerHTML = `<svg viewBox="0 0 ${MAPA.ancho} ${MAPA.alto}" role="img" aria-label="Mapa del Perú con las emergencias viales nuevas">`+
+  Object.entries(MAPA.departamentos).map(([k,d]) => { const x = V.departamentos[k]; return `<path class="dep ${x?"has":""}" data-d="${k}" d="${d}" data-t="<b>${esc(x?x.nombre:k.toLowerCase().replace(/(^| )(?!de |del )\S/g, c=>c.toUpperCase()))}</b><br>${x?x.n:0} ${x&&x.n===1?"emergencia nueva":"emergencias nuevas"}"/>`; }).join("")+
+  V.puntos.map(([la,lo,c]) => `<circle cx="${((lo-MAPA.x0)*MAPA.kx).toFixed(1)}" cy="${((MAPA.y0-la)*MAPA.ky).toFixed(1)}" r="4.5" fill="${(CO[c]||["","#777"])[1]}" stroke="#fff" stroke-width="1" pointer-events="none"/>`).join("")+"</svg>";
+const dp = Object.entries(V.departamentos).sort((a,b) => b[1].n-a[1].n || a[1].nombre.localeCompare(b[1].nombre,"es"));
+const corte = dp.length>8 ? 7 : 8;   // lista corta; el resto se ve al pasar el mouse por el mapa
+$("mt").innerHTML = `<thead><tr><th>Región</th><th>Nuevas</th></tr></thead><tbody>${dp.slice(0, corte).map(([k,x]) => `<tr data-d="${k}"><td>${esc(x.nombre)}</td><td>${x.n}</td></tr>`).join("")}${dp.length>corte ? `<tr><td>Otras ${dp.length-corte} regiones</td><td>${dp.slice(corte).reduce((s,[,x]) => s+x.n, 0)}</td></tr>` : ""}<tr class="tot"><td>Total</td><td>${V.n.actual}</td></tr></tbody>`;
+$("mt").querySelectorAll("tr[data-d]").forEach(tr => { const p = $("map").querySelector(`[data-d="${tr.dataset.d}"]`); if (p) { tr.onpointerenter = () => p.classList.add("hov"); tr.onpointerleave = () => p.classList.remove("hov"); } });
+$("mf").textContent = `Condición del tránsito al ${V.condicion_al}. Sin obras de prevención por El Niño ni disturbios sociales, vandalismo o acción de terceros. Fuente: Provías Nacional.`;
+
+// ---- platos
+const P = M.precios, alto = (x,k) => x[k]==null ? -1e9 : x[k];
+$("ps").textContent = `Costo de los insumos de una receta para 4 porciones, semana del ${conAnio(P.semana)}, y qué insumos explican el cambio ${P.frente}`;
+const pl = [...P.platos].sort((a,b) => a.postre-b.postre || alto(b,"var_anual")-alto(a,"var_anual"));
+const sum = (o,s) => Object.values(o).reduce((t,v) => t+(v*s>0?Math.abs(v):0), 0);
+const mp = Math.max(1, ...pl.map(x => sum(x.contr,1))), mn = Math.max(0, ...pl.map(x => sum(x.contr,-1))), BW = 460, k = (BW-6)/(mp+mn), x0 = mn*k+2;
+$("pt").innerHTML = `<thead><tr><th>Plato</th><th>Costo<br>(S/)</th><th>Vs. sem.<br>ant.</th><th>${esc(P.vs)}</th><th style="text-align:left;padding-left:8px">Insumos que suben el costo (rojo) y que lo bajan (celeste)</th></tr></thead><tbody>`+pl.map(x => {
+  const it = Object.entries(x.contr).sort((a,b) => b[1]-a[1]); let a = x0, b = x0, g = `<line x1="${x0}" x2="${x0}" y1="0" y2="20" stroke="var(--ink2)"/>`;
+  it.forEach(([n,v],j) => { const w = Math.abs(v)*k; if (w<.4) return; let q, f, t = "#262626"; if (v>0) { q = a; a += w; f = j===0 ? "#cd4f4f" : "#e8a3a3"; if (j===0) t = "#fff"; } else { b -= w; q = b; f = "#9cc3d9"; }
+    const e = n.split(" ")[0];
+    g += `<g data-t="<b>${esc(n)}</b><br>${v>0?"Suma":"Resta"} ${nd(Math.abs(v),1)} puntos porcentuales"><rect x="${q.toFixed(1)}" y="3" width="${w.toFixed(1)}" height="14" fill="${f}" stroke="var(--card)" stroke-width=".8"/>${w>e.length*6+6 ? `<text x="${(q+w/2).toFixed(1)}" y="13.7" text-anchor="middle" style="fill:${t}">${esc(e)}</text>` : ""}</g>`; });
+  return `<tr><td>${esc(({"Lentejas con pollo":"Lentejas con pollo y arroz","Tallarines rojos":"Tallarines rojos con pollo"})[x.plato]||x.plato)}</td><td>${nd(x.costo,2)}</td><td class="${cls(x.var_sem)}">${pc(x.var_sem)}</td><td class="${cls(x.var_anual)}">${pc(x.var_anual)}</td><td class="bars"><svg viewBox="0 0 ${BW} 20" preserveAspectRatio="xMinYMid meet">${g}</svg></td></tr>`; }).join("")+"</tbody>";
+
+// ---- productos
+$("qs").textContent = `Semana del ${conAnio(P.semana)}, frente a la semana anterior y a ${P.comparacion}`;
+$("qo").innerHTML = `<option value="var_anual">${esc(P.vs)}</option><option value="var_sem">Vs. semana anterior</option><option value="producto">Producto (A-Z)</option>`;
+function productos(){ const o = $("qo").value, q = [...P.productos].sort((a,b) => o==="producto" ? a.producto.localeCompare(b.producto,"es") : alto(b,o)-alto(a,o));
+  const t = Math.ceil(q.length/3);
+  $("qt").innerHTML = [0,1,2].map(i => `<table><thead><tr><th>Producto</th><th>Vs. sem. ant.</th><th>${esc(P.vs)}</th></tr></thead><tbody>${q.slice(i*t,i*t+t).map(x => `<tr><td>${esc(x.producto)}</td><td class="${cls(x.var_sem)}">${pc(x.var_sem)}</td><td class="${cls(x.var_anual)}">${pc(x.var_anual)}</td></tr>`).join("")}</tbody></table>`).join(""); }
+$("qo").onchange = productos;
+
+const raiz = document.getElementById("mfen");
+raiz.addEventListener("pointermove", e => { const t = e.target.closest("[data-t]"); if (t) show(e, t.dataset.t); else if (!e.target.closest(".plot")) hide(); });
+raiz.addEventListener("pointerleave", hide);
+let ult = 0;   // se redibuja cuando la sección se muestra (la pestaña Resumen puede estar oculta) o cambia de ancho
+new ResizeObserver(() => { const w = raiz.clientWidth; if (w && w!==ult) { ult = w; dengue(); vias(); } }).observe(raiz);
+productos();
+})().catch(e => { const x = document.getElementById("mfen"); x.className = "mfen espera error"; console.error(e); });
+</script>

@@ -8,3 +8,5 @@ scripts/
 Dockerfile
 .dockerignore
 requirements-etl.txt
+monitor_el_nino/actualizacion/
+monitor_el_nino/sisap/

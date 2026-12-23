@@ -2,7 +2,7 @@
 
   python scripts/servir_local.py          (Ctrl+C para detenerlo)
 
-Genera output/index.html (dashboard/pagina.py) y sirve esa carpeta; /api/datos lo responde api/datos.py leyendo
+Genera output/index.html (dashboard/pagina.py) y sirve esa carpeta; /api/datos y /api/monitor los responde api/ leyendo
 datasae con el DATABASE_URL del .env. Sin caché: cada recarga consulta el SQL (solo lectura).
 """
 from __future__ import annotations
@@ -20,6 +20,7 @@ from dotenv import load_dotenv  # noqa: E402
 
 load_dotenv(ROOT / ".env")
 from api.datos import handler as api  # noqa: E402
+from api.monitor import handler as api_monitor  # noqa: E402
 from dashboard.pagina import generar  # noqa: E402
 
 PUERTO = int(os.getenv("PUERTO", "8765"))
@@ -29,6 +30,8 @@ class Local(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/api/datos"):
             return api.do_GET(self)
+        if self.path.startswith("/api/monitor"):
+            return api_monitor.do_GET(self)
         return super().do_GET()
 
 

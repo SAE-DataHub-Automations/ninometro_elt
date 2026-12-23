@@ -30,3 +30,6 @@ Thumbs.db
 # Tablero: lo genera dashboard.build_dashboard (en Vercel, en cada despliegue)
 output/
 .vercel/
+
+# Monitor El Niño: archivos de paso
+monitor_el_nino/data/

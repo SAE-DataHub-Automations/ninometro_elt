@@ -5,6 +5,7 @@
   "buildCommand": "python3 dashboard/pagina.py",
   "outputDirectory": "output",
   "functions": {
-    "api/datos.py": { "maxDuration": 30, "includeFiles": "reportes_diarios/**" }
+    "api/datos.py": { "maxDuration": 30, "includeFiles": "reportes_diarios/**" },
+    "api/monitor.py": { "maxDuration": 30 }
   }
 }

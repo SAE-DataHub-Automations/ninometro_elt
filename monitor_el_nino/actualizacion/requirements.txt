@@ -1,0 +1,14 @@
+# Probado con Python 3.12 el 22-dic-2026. Instalar: py -3.12 -m pip install -r requirements.txt
+requests>=2.31
+pandas>=2.2
+numpy>=1.26
+pyarrow>=14
+SQLAlchemy>=2.0
+psycopg[binary]>=3.1        # conexiones postgresql+psycopg://
+psycopg2-binary>=2.9        # conexiones postgresql+psycopg2://
+playwright>=1.40            # además: py -3.12 -m playwright install chromium (o tener Chrome)
+epiweeks>=2.2
+openpyxl>=3.1               # Excel de Provías
+beautifulsoup4>=4.12        # portal SISAP
+duckdb>=1.0                 # modo CSV
+python-dotenv>=1.0          # .env del repositorio
